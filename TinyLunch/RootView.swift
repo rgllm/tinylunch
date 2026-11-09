@@ -402,8 +402,9 @@ struct CaptureView: View {
                     .accessibilityHint("Opens the camera to photograph a meal.")
                     .accessibilityFocused($captureFocus, equals: .takePhoto)
                 }
+                let photoPickerLabel = AccessibleActionLabel(title: hasImage ? "Replace photo" : "Choose photo", systemImage: "photo.on.rectangle")
                 PhotosPicker(selection: $selection, matching: .images) {
-                    AccessibleActionLabel(title: hasImage ? "Replace photo" : "Choose photo", systemImage: "photo.on.rectangle")
+                    photoPickerLabel
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 22))
