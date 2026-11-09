@@ -106,9 +106,10 @@ extension Meal {
         return "\(amount) kilocalories"
     }
 
-    /// One element for a history row: title, energy, incomplete status, and the save time.
+    /// One element for a history row: title, estimate context, energy, completeness, and save time.
     var historyAccessibilityLabel: String {
-        var parts = [title, spokenEnergy]
+        let context = isIncomplete ? String(localized: "Known foods subtotal") : String(localized: "Estimated meal total")
+        var parts = [title, context, spokenEnergy]
         if isIncomplete { parts.append("Incomplete estimate") }
         parts.append(savedAt.formatted(.dateTime.day().month().hour().minute()))
         return parts.joined(separator: ", ")
@@ -262,10 +263,7 @@ struct FoodEditor: View {
     private var editorBanner: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    FoodBadge(name: name, size: 54)
-                    editorIntro
-                }
+                editorIntro
             } else {
                 HStack(spacing: 14) {
                     FoodBadge(name: name, size: 54)
@@ -286,10 +284,12 @@ struct FoodEditor: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($introFocused)
-            Text("Small adjustments count.")
-                .font(.body)
-                .foregroundStyle(TinyLunchStyle.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if !typeSize.isAccessibilitySize {
+                Text("Small adjustments count.")
+                    .font(.body)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

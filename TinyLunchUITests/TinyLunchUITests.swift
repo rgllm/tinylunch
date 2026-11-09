@@ -330,24 +330,63 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(half.waitForExistence(timeout: 5))
         let doubled = app.buttons["Double"]
         XCTAssertTrue(doubled.waitForExistence(timeout: 5))
+        tapVisible(doubled, in: app)
         let grams = app.textFields["portionGrams"]
         scrollUntilExists(grams, in: app)
         XCTAssertTrue(grams.exists || app.textFields["Portion in grams"].exists)
         let apply = app.buttons["Apply"]
         reveal(apply, in: app)
         XCTAssertTrue(apply.isHittable)
-        app.buttons["Cancel"].tap()
+        apply.tap()
         XCTAssertTrue(app.buttons["Apply"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(rice.label.contains("300 grams, Confirmed portion"))
+        XCTAssertTrue(app.staticTexts["mealCalories"].label.contains("390"))
         reveal(save, in: app)
         save.tap()
         openTab("History", in: app)
         let title = historyRow(app, title: "Rice, Unidentified sauce")
         XCTAssertTrue(title.waitForExistence(timeout: 5))
+        XCTAssertTrue(title.label.contains("390"))
         tapVisible(title, in: app)
         XCTAssertTrue(visibleDisclaimer(in: app).exists)
         let delete = app.buttons["deleteSavedMeal"]
         reveal(delete, in: app)
         XCTAssertTrue(delete.isHittable)
+    }
+
+    @MainActor func testSavedMealAccessibilityAndConfirmedDeletion() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal"]
+        app.launch()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForExistence(timeout: 10))
+        app.buttons["saveMeal"].tap()
+        openTab("History", in: app)
+        let saved = historyRow(app, title: "Rice, Unidentified sauce")
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertTrue(saved.label.contains("Known foods subtotal"), "History must explain that the energy excludes unknown foods")
+        saved.tap()
+        let rice = app.descendants(matching: .any)["savedFood-Rice"]
+        XCTAssertTrue(rice.waitForExistence(timeout: 5))
+        XCTAssertTrue(rice.label.contains("Estimated"))
+        XCTAssertTrue(rice.label.contains("kilocalories"))
+        XCTAssertFalse(app.buttons["editFood-Rice"].exists)
+        let delete = app.buttons["deleteSavedMeal"]
+        tapVisible(delete, in: app)
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(rice.exists, "Cancelling deletion must preserve the saved meal")
+        tapVisible(delete, in: app)
+        let confirm = app.alerts["Delete this meal?"].buttons["Delete meal"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
+        XCTAssertFalse(saved.exists)
+        try audit(app)
+        app.terminate()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        openTab("History", in: app)
+        XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
     }
 
     /// Decorative plate glyphs stay in the interface and are hidden from VoiceOver.
@@ -427,8 +466,10 @@ final class TinyLunchUITests: XCTestCase {
     @MainActor private func assertMinimumHitTarget(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.exists, file: file, line: line)
         let frame = element.frame
-        XCTAssertGreaterThanOrEqual(frame.width, 44, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(frame.height, 44, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
+        // Accessibility frames can represent 44 points as 43.999999999999986.
+        // A hundredth of a point tolerates floating-point noise, not undersized controls.
+        XCTAssertGreaterThanOrEqual(frame.width, 44 - 0.01, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.height, 44 - 0.01, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
     }
 
     @MainActor private func assertVisibleDisclaimer(in app: XCUIApplication) {

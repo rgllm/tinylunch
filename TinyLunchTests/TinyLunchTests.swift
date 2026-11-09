@@ -59,6 +59,36 @@ final class TinyLunchTests: XCTestCase {
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "broken")
     }
 
+    @MainActor func testDeletionOnlyReportsSuccessAfterPersistence() async throws {
+        let directory = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = MealStore(directory: directory)
+        let meal = Meal(items: [FoodItem(name: "Rice", grams: 100, kcalPer100g: 130, preparation: "Cooked")])
+        _ = try await store.save(meal)
+        let model = AppModel(estimator: FixtureEstimator(), store: store)
+        await model.refresh()
+
+        model.saving = true
+        let blocked = await model.delete(meal)
+        XCTAssertFalse(blocked)
+        model.saving = false
+        let file = directory.appendingPathComponent("meals.json")
+        let original = try Data(contentsOf: file)
+        try Data("broken".utf8).write(to: file)
+        let failed = await model.delete(meal)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(model.meals, [meal])
+        XCTAssertNotNil(model.error)
+        XCTAssertFalse(model.saving)
+
+        try original.write(to: file)
+        let deleted = await model.delete(meal)
+        XCTAssertTrue(deleted)
+        XCTAssertTrue(model.meals.isEmpty)
+        let reopened = try await store.load()
+        XCTAssertTrue(reopened.isEmpty)
+    }
+
     func testLegacyArchiveDecodesAsEstimatedAndNewArchiveRoundTrips() async throws {
         let created = FoodItem(name: "Rice", grams: 150, kcalPer100g: 130, preparation: "Cooked")
         XCTAssertEqual(created.energyBasis, .estimated)
@@ -179,7 +209,8 @@ final class TinyLunchTests: XCTestCase {
 
         let meal = Meal(items: [rice, sauce])
         XCTAssertTrue(meal.spokenEnergy.localizedCaseInsensitiveContains("kilocalories"))
-        XCTAssertTrue(meal.historyAccessibilityLabel.hasPrefix("Rice, Sauce, \(meal.spokenEnergy), Incomplete estimate"))
+        XCTAssertTrue(meal.historyAccessibilityLabel.hasPrefix("Rice, Sauce, Known foods subtotal, \(meal.spokenEnergy), Incomplete estimate"))
+        XCTAssertTrue(Meal(items: [rice]).historyAccessibilityLabel.hasPrefix("Rice, Estimated meal total, \(meal.spokenEnergy)"))
         XCTAssertEqual(Meal(items: [sauce]).spokenEnergy, "No estimate")
     }
 
