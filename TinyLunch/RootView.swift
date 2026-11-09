@@ -91,11 +91,12 @@ struct CaptureView: View {
                         GeometryReader { proxy in
                             // One column sized to the safe area. Several copies time out the accessibility audit.
                             ScrollView { homeColumn(homeMetrics(for: proxy.size.height)) }
-                                .scrollBounceBehavior(.basedOnSize)
+                                .clearsFloatingTabBar()
                                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
                         }
                     } else {
                         ScrollView { homeColumn(.regular) }
+                            .clearsFloatingTabBar()
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)

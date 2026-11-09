@@ -27,7 +27,14 @@ A new UI regression test also reproduced missing estimate context in the spoken 
 
 ## CI validation
 
-At Rogério's request, compilation and simulator testing now run only in GitHub Actions. The in-progress [iOS workflow run](https://github.com/rgllm/tinylunch/actions/runs/42669525279) targets `main` at `4a2007681388f0f7712f4c1520a40187381dc76b`. It cannot validate the local fixes in this branch. No push, pull request, or additional workflow dispatch was performed.
+At Rogério's request, compilation and simulator testing now run only in GitHub Actions. The [iOS workflow run](https://github.com/rgllm/tinylunch/actions/runs/42669525279) completed with failure on `main` at `4a2007681388f0f7712f4c1520a40187381dc76b`. It cannot validate the local fixes in this branch. No push, pull request, or additional workflow dispatch was performed.
+
+Retrieved its status and logs with `gh run list -w iOS`, `gh run view 42669525279 --log-failed`, and `gh run view 42669525279 --log`. CI used Xcode 27.2 and an iOS 27.2 simulator. The app built and all 14 unit tests passed. Of 12 UI tests, 10 passed and 2 failed, with 3 assertion failures:
+
+- `testAccessibilityAuditAtAccessibilityXXXL`: the same floating-point target comparison and editor text-clipping report reproduced in CI.
+- `testCaptionAndHistoryNoteStayAboveTheTabBar`: at text size XXXL, the caption ended at y=787 and the tab buttons began at y=795. The 8-point gap missed the test's required 10-point clearance. The downloaded `layout-screenshots` artifact confirms that the scroll view reached its bottom before satisfying the clearance.
+
+The capture scroll views now use the existing `clearsFloatingTabBar()` modifier, which provides 32 points of bottom scroll-content margin. The test's clearance assertion remains unchanged. This last correction was based only on CI logs, the screenshot and source inspection. It has not been compiled or tested. CI's separate smallest-iPhone step was skipped after the earlier test failure. A new CI run containing this branch is required before reporting the accessibility suite as passing.
 
 Both ongoing local test runs were interrupted and the two simulators started for this task were shut down as soon as that instruction arrived. Their result bundles are **interrupted runs**, not passing verification of the full final suite. Before interruption, all 15 unit tests passed. The earlier targeted deletion UI test also passed, including cancellation, confirmed deletion, the empty state and persistence after relaunch.
 
