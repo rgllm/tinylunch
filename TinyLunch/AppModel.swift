@@ -178,12 +178,18 @@ final class AppModel {
         } catch { self.error = "The meal could not be saved. Your draft is still here. Please retry." }
     }
 
-    func delete(_ meal: Meal) async {
-        guard !saving else { return }
+    @discardableResult
+    func delete(_ meal: Meal) async -> Bool {
+        guard !saving else { return false }
         saving = true
         defer { saving = false }
-        do { meals = try await store.delete(meal.id) }
-        catch { self.error = "The meal could not be deleted. Please retry." }
+        do {
+            meals = try await store.delete(meal.id)
+            return true
+        } catch {
+            self.error = "The meal could not be deleted. Please retry."
+            return false
+        }
     }
 
     #if DEBUG

@@ -37,7 +37,7 @@ struct HistoryView: View {
                         }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                         Section {
                             ForEach(model.meals) { meal in
-                                NavigationLink { SavedMealView(meal: meal) { pendingDelete = meal } } label: {
+                                NavigationLink { SavedMealView(meal: meal) { await model.delete(meal) } } label: {
                                     HStack(alignment: .top, spacing: 14) {
                                         if !typeSize.isAccessibilitySize {
                                             FoodBadge(name: meal.items.first?.name ?? "", size: 52)
@@ -82,11 +82,12 @@ struct HistoryView: View {
             }
             .tinylunchPaper()
             .navigationTitle("History")
-            .confirmationDialog("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            .alert("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
                 Button("Delete meal", role: .destructive) {
                     if let meal = pendingDelete { Task { await model.delete(meal) } }
                     pendingDelete = nil
                 }
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
             }
             .onChange(of: model.meals.count) { previous, count in
                 guard count < previous else { return }
@@ -188,7 +189,9 @@ struct HistoryView: View {
 
 private struct SavedMealView: View {
     let meal: Meal
-    var delete: () -> Void
+    var delete: () async -> Bool
+    @Environment(\.dismiss) private var dismiss
+    @State private var confirmingDelete = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -216,7 +219,7 @@ private struct SavedMealView: View {
                 }.tinyLunchCard()
                 IconLabel(title: "Saved as estimated. Your original details stay unchanged.", systemImage: "lock")
                     .font(.footnote).foregroundStyle(TinyLunchStyle.ink)
-                Button(role: .destructive) { delete() } label: {
+                Button(role: .destructive) { confirmingDelete = true } label: {
                     AccessibleActionLabel(title: "Delete meal", systemImage: "trash")
                         .frame(maxWidth: .infinity, minHeight: 44)
                 }
@@ -228,5 +231,11 @@ private struct SavedMealView: View {
         }
         .background(TinyLunchStyle.paper)
         .navigationTitle("Saved meal").navigationBarTitleDisplayMode(.inline)
+        .alert("Delete this meal?", isPresented: $confirmingDelete) {
+            Button("Delete meal", role: .destructive) {
+                Task { if await delete() { dismiss() } }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
     }
 }
