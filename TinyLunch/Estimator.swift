@@ -15,6 +15,12 @@ enum EstimateError: LocalizedError {
     case unreadableImage
     case refused
 
+    /// Retrying the same photo can help only when the failure was transient.
+    var isRetryable: Bool {
+        if case .unavailable = self { return true }
+        return false
+    }
+
     var errorDescription: String? {
         switch self {
         case .imageInputUnavailable:

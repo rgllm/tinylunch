@@ -177,7 +177,7 @@ struct FoodEditor: View {
                         TextField("For example, 150", text: $gramsText)
                             .keyboardType(.decimalPad).focused($portionFocused)
                             .font(.title2).monospacedDigit()
-                            .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                            .frame(minWidth: 0, maxWidth: .infinity, minHeight: 44, alignment: .leading)
                             .accessibilityLabel("Portion in grams")
                             .accessibilityHint("Enter a weight in grams. Changing only the grams updates the estimate on this iPhone.")
                             .accessibilityIdentifier("portionGrams")
@@ -187,6 +187,7 @@ struct FoodEditor: View {
                             .accessibilityHidden(true)
                     }
                     .padding(.vertical, 6)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     if portionWasEdited, let error = portion.error {
                         Text(error).font(.subheadline).foregroundStyle(.red)
                             .accessibilityIdentifier("portionValidation")
@@ -347,10 +348,7 @@ struct FoodEditor: View {
     private var editorBanner: some View {
         Group {
             if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 8) {
-                    FoodBadge(name: name, size: 54)
-                    editorIntro
-                }
+                editorIntro
             } else {
                 HStack(spacing: 14) {
                     FoodBadge(name: name, size: 54)
@@ -358,10 +356,8 @@ struct FoodEditor: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
-        .padding(.vertical, 16)
+        .padding(.vertical, 8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(TinyLunchStyle.card)
     }
 
     private var editorIntro: some View {
@@ -371,10 +367,12 @@ struct FoodEditor: View {
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($introFocused)
-            Text("Small adjustments count.")
-                .font(.body)
-                .foregroundStyle(TinyLunchStyle.ink)
-                .fixedSize(horizontal: false, vertical: true)
+            if !typeSize.isAccessibilitySize {
+                Text("Small adjustments count.")
+                    .font(.body)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

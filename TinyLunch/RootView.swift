@@ -66,7 +66,6 @@ struct CaptureView: View {
     @State private var editorReturnID: UUID?
     @State private var editorWasNewFood = false
     @State private var discard = false
-    @State private var pendingSavedDelete: Meal?
     @State private var privacy = false
     @State private var privacySource = PrivacySource.toolbar
     @State private var toast = false
@@ -138,12 +137,6 @@ struct CaptureView: View {
             .confirmationDialog("Discard this unsaved meal?", isPresented: $discard, titleVisibility: .visible) {
                 Button("Discard", role: .destructive) { model.reset() }
             }
-            .confirmationDialog("Delete this meal?", isPresented: Binding(get: { pendingSavedDelete != nil }, set: { if !$0 { pendingSavedDelete = nil } }), titleVisibility: .visible) {
-                Button("Delete meal", role: .destructive) {
-                    if let meal = pendingSavedDelete { Task { await model.delete(meal) } }
-                    pendingSavedDelete = nil
-                }
-            }
             .sheet(item: $editing, onDismiss: {
                 editorPresented = false
                 restoreFoodFocus()
@@ -184,9 +177,11 @@ struct CaptureView: View {
             }
             .sensoryFeedback(.success, trigger: model.savedNotice) { _, saved in saved }
             .sensoryFeedback(.selection, trigger: toast)
+            #if DEBUG
             .onAppear {
                 if ProcessInfo.processInfo.arguments.contains("--show-toast") { toast = true }
             }
+            #endif
             .onChange(of: model.savedNotice) { _, saved in
                 guard saved else { return }
                 Task { @MainActor in savedFocused = true }
@@ -366,7 +361,7 @@ struct CaptureView: View {
                     if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
                     Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
                     NavigationLink {
-                        SavedMealView(meal: saved) { pendingSavedDelete = saved }
+                        SavedMealView(meal: saved) { await model.delete(saved) }
                     } label: {
                         AccessibleActionLabel(title: "View saved meal", systemImage: "list.bullet.rectangle")
                     }
@@ -420,8 +415,9 @@ struct CaptureView: View {
                     .accessibilityHint("Opens the camera to photograph a meal.")
                     .accessibilityFocused($captureFocus, equals: .takePhoto)
                 }
+                let photoPickerLabel = AccessibleActionLabel(title: hasImage ? "Replace photo" : "Choose photo", systemImage: "photo.on.rectangle")
                 PhotosPicker(selection: $selection, matching: .images) {
-                    AccessibleActionLabel(title: hasImage ? "Replace photo" : "Choose photo", systemImage: "photo.on.rectangle")
+                    photoPickerLabel
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
                         .background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 22))
@@ -563,10 +559,14 @@ struct CaptureView: View {
     }
 
     private func saveBar(_ meal: Meal) -> some View {
+        // The bar stays pinned, so at accessibility sizes it keeps only the action and a capped
+        // type size. The summary card above already reads the total and its completeness.
         VStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).monospacedDigit().font(.headline) }
-                VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).monospacedDigit().font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).monospacedDigit().font(.headline) }
+                    VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).monospacedDigit().font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             Button { Task { await model.save() } } label: {
                 HStack(alignment: .center, spacing: 8) {
@@ -586,11 +586,15 @@ struct CaptureView: View {
                 .accessibilityIdentifier("saveMeal")
                 .accessibilityLabel(model.saving ? "Saving meal" : "Save meal")
                 .accessibilityHint("Saves meal details on this iPhone. The photo is not saved.")
-            Text("Only the details. Never the photo.")
-                .font(.caption).foregroundStyle(TinyLunchStyle.ink)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-        }.padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
+            if !typeSize.isAccessibilitySize {
+                Text("Only the details. Never the photo.")
+                    .font(.caption).foregroundStyle(TinyLunchStyle.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
             .background(TinyLunchStyle.paper)
             .overlay(alignment: .top) { Divider() }
     }

@@ -4,3 +4,4 @@ DerivedData/
 *.xcuserstate
 xcuserdata/
 .cursor/hooks/state/
+__pycache__/
