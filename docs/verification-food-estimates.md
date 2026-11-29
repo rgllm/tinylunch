@@ -1,6 +1,18 @@
 # Food identification and catalog verification
 
-## Environment
+## Status on 28 November 2026
+
+Xcode 27.2 (27B52), iOS 27.2 SDK, iPhone 17 simulator on iOS 27.2 (24B114), signing disabled. Branch `fix/prod-readiness`.
+
+- The README test command, both bundles, screenshot tests skipped: 38 unit tests and 20 UI tests passed, including the accessibility audits at default and accessibility XXXL sizes.
+- `scripts/test-domain.sh` and `python3 scripts/test_nutrition_builder.py` passed.
+- A Release build for `generic/platform=iOS` succeeded without warnings. The binary contains no debug launch arguments, no URLs and no networking symbols, and the app has no entitlements.
+
+Physical iPhone inference, offline inference, VoiceOver on a device and the 20-meal quality test (issues #1, #2 and #7) were not run. The simulator uses debug fixtures and does not prove on-device vision.
+
+The November 10 notes below record a machine without Xcode. They are kept for history.
+
+## Environment (10 November 2026)
 
 Checked on November 10, 2026. This machine selects `/Library/Developer/CommandLineTools`. It has Swift 6.4 targeting arm64 macOS and the macOS 27 SDK. Xcode is absent from `/Applications`. `xcodebuild -version` and `xcrun simctl list devices booted` fail because the selected tools do not include Xcode or simctl. XCTest is also absent from the Command Line Tools installation. A Foundation Models type-check attempt against the macOS 27 SDK fails because this installation lacks the FoundationModelsMacros compiler plugin.
 

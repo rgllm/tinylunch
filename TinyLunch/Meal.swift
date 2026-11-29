@@ -174,7 +174,8 @@ extension Meal {
     }
 
     var historyAccessibilityLabel: String {
-        var parts = [title, spokenEnergy]
+        let context = isIncomplete ? String(localized: "Known foods subtotal") : String(localized: "Estimated meal total")
+        var parts = [title, context, spokenEnergy]
         if isIncomplete { parts.append("Incomplete estimate") }
         parts.append(savedAt.formatted(.dateTime.day().month().hour().minute()))
         return parts.joined(separator: ", ")

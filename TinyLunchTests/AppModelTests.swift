@@ -1,4 +1,5 @@
 import XCTest
+import UIKit
 @testable import TinyLunch
 
 final class AppModelTests: XCTestCase {
@@ -188,6 +189,21 @@ final class AppModelTests: XCTestCase {
                  catalog: catalog)
     }
 
+    @MainActor func testOnlyTransientAnalysisFailuresOfferRetry() async throws {
+        let directory = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        for (failure, retryable) in [(EstimateError.unavailable("Try later."), true), (.refused, false), (.unreadableImage, false)] {
+            let model = AppModel(estimator: FailingAnalysisEstimator(failure: failure), store: MealStore(directory: directory))
+            await model.refresh()
+            model.image = UIGraphicsImageRenderer(size: CGSize(width: 4, height: 4)).image { _ in }
+            model.analyze()
+            try await settle(model)
+            XCTAssertEqual(model.issue?.cause, .analysis)
+            XCTAssertEqual(model.issue?.recovery != nil, retryable, "\(failure)")
+            XCTAssertNotNil(model.image, "A failed estimate keeps the photo for another try")
+        }
+    }
+
     @MainActor private func settle(_ model: AppModel) async throws {
         let deadline = Date().addingTimeInterval(3)
         while model.busy, Date() < deadline { try await Task.sleep(for: .milliseconds(5)) }
@@ -220,4 +236,11 @@ private actor DeferredCorrectionEstimator: FoodEstimating {
         pending?.resume(returning: FoodItem(name: "Old correction", grams: 100, kcalPer100g: 200, preparation: ""))
         pending = nil
     }
+}
+
+private struct FailingAnalysisEstimator: FoodEstimating {
+    let failure: EstimateError
+    func availability() async -> AnalysisAvailabilityState { .ready }
+    func analyze(_ image: Data) async throws -> [FoodItem] { throw failure }
+    func estimate(name: String, preparation: String) async throws -> FoodItem { throw failure }
 }
