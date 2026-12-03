@@ -13,6 +13,25 @@ final class TinyLunchTests: XCTestCase {
         XCTAssertNil(Meal(items: [unknown]).calories)
     }
 
+    func testPlateFoodsLabelUnknownsInsteadOfZero() {
+        let meal = Meal(items: [
+            FoodItem(name: "Rice", grams: 100, kcalPer100g: 100, preparation: ""),
+            FoodItem(name: "Sauce", grams: nil, kcalPer100g: nil, preparation: ""),
+            FoodItem(name: "Chicken", grams: 100, kcalPer100g: 300, preparation: "")
+        ])
+        let foods = PlateFood.foods(in: meal, limit: 4)
+        XCTAssertEqual(foods.map(\.label), ["Chicken · 300", "Rice · 100", "Sauce · ?"])
+        XCTAssertEqual(foods.last?.spoken, "Sauce, not estimated")
+        XCTAssertTrue(PlateFood.foods(in: nil, limit: 4).isEmpty)
+        XCTAssertTrue(PlateFood.foods(in: Meal(items: []), limit: 4).isEmpty)
+    }
+
+    func testPlateFoodsGroupTheRestPastTheLimit() {
+        let items = (1...6).map { FoodItem(name: "Food \($0)", grams: 100, kcalPer100g: Double($0) * 10, preparation: "") }
+        let foods = PlateFood.foods(in: Meal(items: items), limit: 4)
+        XCTAssertEqual(foods.map(\.label), ["Food 6 · 60", "Food 5 · 50", "Food 4 · 40", "+3 more"])
+    }
+
     func testInvalidNumbersNeverBecomeZero() {
         for value in [Double.nan, .infinity, -1, 10_001, 0] {
             XCTAssertNil(FoodItem(name: "Food", grams: value, kcalPer100g: 100, preparation: "").calories)

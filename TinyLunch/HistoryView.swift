@@ -68,11 +68,14 @@ struct HistoryView: View {
                                 .foregroundStyle(TinyLunchStyle.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 10, leading: 0, bottom: 0, trailing: 0))
+                                // Clear of the row's rounded corners, which otherwise clip the last line's first letter.
+                                .padding(.vertical, 12)
+                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                     }
                     .scrollContentBackground(.hidden)
                 }
             }
+            .pillTabBar()
             .tinylunchPaper()
             .navigationTitle("History")
             .alert("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
