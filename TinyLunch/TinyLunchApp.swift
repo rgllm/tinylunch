@@ -4,6 +4,7 @@ import SwiftUI
 struct TinyLunchApp: App {
     @State private var model: AppModel
     init() {
+        TinyLunchFont.register()
         var estimator: any FoodEstimating = AppleEstimator()
         var directory = URL.applicationSupportDirectory.appendingPathComponent("TinyLunch", isDirectory: true)
         #if DEBUG

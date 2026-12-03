@@ -184,7 +184,7 @@ final class TinyLunchUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--reset-history"]
         app.launch()
-        let plate = app.buttons["emojiPlate"]
+        let plate = app.buttons["plateHero"]
         XCTAssertTrue(plate.waitForExistence(timeout: 10))
         for _ in 0..<5 { plate.tap() }
         XCTAssertTrue(app.staticTexts["The chef’s table"].waitForExistence(timeout: 5))
@@ -198,7 +198,7 @@ final class TinyLunchUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["A little toast."].waitForExistence(timeout: 10))
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["emojiPlate"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plateHero"].waitForExistence(timeout: 5))
     }
 
 
@@ -315,7 +315,7 @@ final class TinyLunchUITests: XCTestCase {
         openTab("History", in: app)
         XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
         try audit(app)
-        openTab("New meal", in: app)
+        openTab("Snap", in: app)
 
         app.terminate()
         app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal"]
@@ -565,9 +565,7 @@ final class TinyLunchUITests: XCTestCase {
         label.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
-    /// iOS 27's `Tab` controls show up as buttons labeled "New meal" and "History".
-    /// The simulator accessibility tree has no tab bar, so `tabBars` matches nothing.
-    /// `tap()` then tries to scroll that button and computes a hit point of (-1, -1).
+    /// The pill tab bar shows buttons labeled "Snap" and "History".
     @MainActor private func openTab(_ title: String, in app: XCUIApplication) {
         let tab = app.buttons[title]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing \(title) tab")
@@ -683,9 +681,9 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(intersectsWindow(element, of: app))
     }
 
-    /// The caption under Choose photo, and History's closing note, stay fully above the floating tab bar.
+    /// The home capture buttons, and History's closing note, stay fully above the tab bar.
     /// Large text may scroll. It must come to rest above the bar rather than stay clipped underneath it.
-    @MainActor func testCaptionAndHistoryNoteStayAboveTheTabBar() {
+    @MainActor func testCaptureButtonsAndHistoryNoteStayAboveTheTabBar() {
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryLarge", scroll: false, dark: false)
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryXXXL", scroll: true, dark: false)
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryAccessibilityXXXL", scroll: true, dark: false)
@@ -698,23 +696,20 @@ final class TinyLunchUITests: XCTestCase {
         if dark { arguments.append("--marketing-dark") }
         app.launchArguments = arguments
         app.launch()
-        let caption = labeled("onDeviceCaption", in: app, timeout: 10)
+        let choose = app.buttons["Choose photo"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
         let appearance = dark ? "dark" : "light"
         saveLayoutShot(app, name: "home-\(appearance)-\(sizeCategory)-rest")
         // The availability card is extra content while Apple Intelligence is still downloading.
         // Default text must fit without it. With the card, scrolling is allowed on a short phone.
         let modelCard = app.descendants(matching: .any)["analysisUnavailableCard"]
         let allowScroll = scroll || modelCard.exists
-        if allowScroll { scrollUntilAboveTabBar(caption, in: app) }
+        if allowScroll { scrollUntilAboveTabBar(choose, in: app) }
         if allowScroll { saveLayoutShot(app, name: "home-\(appearance)-\(sizeCategory)-settled") }
-        assertRestsAboveTabBar(caption, in: app, label: "caption \(appearance) \(sizeCategory)")
-        XCTAssertTrue(caption.isHittable, "Caption is not hittable at \(appearance) \(sizeCategory) frame \(caption.frame)")
-        XCTAssertEqual(caption.label, "On your iPhone. Just for you.")
-        if !allowScroll {
-            let choose = app.buttons["Choose photo"]
-            XCTAssertTrue(choose.waitForExistence(timeout: 5))
-            assertRestsAboveTabBar(choose, in: app, label: "Choose photo \(appearance) \(sizeCategory)")
-        }
+        assertRestsAboveTabBar(choose, in: app, label: "Choose photo \(appearance) \(sizeCategory)")
+        XCTAssertTrue(choose.isHittable, "Choose photo is not hittable at \(appearance) \(sizeCategory) frame \(choose.frame)")
+        let takePhoto = app.buttons["Take photo"]
+        if !allowScroll { assertRestsAboveTabBar(takePhoto, in: app, label: "Take photo \(appearance) \(sizeCategory)") }
         guard !dark else { return }
         openTab("History", in: app)
         let note = labeled("historyLocalNote", in: app, timeout: 5)
@@ -790,7 +785,7 @@ final class TinyLunchUITests: XCTestCase {
     }
 
     @MainActor private func tabFrames(in app: XCUIApplication) -> [CGRect] {
-        ["New meal", "History"].compactMap { title in
+        ["Snap", "History"].compactMap { title in
             let tab = app.buttons[title]
             guard tab.exists, !tab.frame.isEmpty else { return nil }
             return tab.frame
