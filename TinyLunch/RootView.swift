@@ -18,7 +18,7 @@ struct RootView: View {
             }
         }
         .environment(\.tabSelection, $tab)
-        .tint(TinyLunchStyle.accent)
+        .tint(TinyLunchStyle.brand)
         .task { await model.refresh() }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
@@ -263,9 +263,8 @@ struct CaptureView: View {
                     } else {
                         if !typeSize.isAccessibilitySize { PlateHero(meal: lastMeal).padding(.top, 12) }
                         Text("What’s on your plate?")
-                            .font(TinyLunchFont.display(46, relativeTo: .largeTitle))
+                            .display(46)
                             .tracking(-0.9)
-                            .foregroundStyle(TinyLunchStyle.brand)
                             .fixedSize(horizontal: false, vertical: true)
                             .padding(.top, 16)
                             .accessibilityAddTraits(.isHeader)
@@ -304,13 +303,15 @@ struct CaptureView: View {
             .accessibilityLabel("Take photo")
             .accessibilityHint("Opens the camera to photograph a meal.")
             .accessibilityFocused($captureFocus, equals: .takePhoto)
+            // PhotosPicker's label closure is nonisolated, so it reads the type size captured here.
+            let stacked = typeSize.isAccessibilitySize
             PhotosPicker(selection: $selection, matching: .images) {
                 Text("Choose photo")
                     .font(.headline)
                     .foregroundStyle(TinyLunchStyle.brand)
                     .multilineTextAlignment(.center)
-                    .fixedSize(horizontal: !typeSize.isAccessibilitySize, vertical: true)
-                    .frame(maxWidth: typeSize.isAccessibilitySize ? .infinity : nil, minHeight: 58)
+                    .fixedSize(horizontal: !stacked, vertical: true)
+                    .frame(maxWidth: stacked ? .infinity : nil, minHeight: 58)
                     .padding(.horizontal, 12)
                     .contentShape(Rectangle())
             }
@@ -323,7 +324,7 @@ struct CaptureView: View {
     private func savedNotice(_ saved: Meal) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Meal saved", systemImage: "checkmark.circle.fill")
-                .font(.title2.weight(.semibold))
+                .display(34, relativeTo: .largeTitle)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($savedFocused)
             Text(saved.title).font(.headline)
@@ -331,7 +332,7 @@ struct CaptureView: View {
                 .accessibilityIdentifier("savedMealTitle")
             Text(saved.isIncomplete ? "Known foods subtotal" : "Estimated meal total")
                 .font(.subheadline).foregroundStyle(.secondary)
-            Text(saved.calorieLabel).font(.title2.weight(.semibold)).monospacedDigit()
+            Text(saved.calorieLabel).display(28, relativeTo: .title, color: TinyLunchStyle.ink).monospacedDigit()
                 .accessibilityLabel(saved.spokenEnergy)
             if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
             Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
@@ -370,8 +371,7 @@ struct CaptureView: View {
             if let image = model.image {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Check your photo")
-                        .font(TinyLunchFont.display(34, relativeTo: .largeTitle))
-                        .foregroundStyle(TinyLunchStyle.brand)
+                        .display()
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($heroFocused)
@@ -404,11 +404,12 @@ struct CaptureView: View {
                 .accessibilityLabel("Analyze meal")
                 .accessibilityHint(model.modelAvailability.allowsPhotoAnalysis ? "Estimates this meal on your iPhone." : model.modelAvailability.explanation)
                 .accessibilityFocused($captureFocus, equals: .analyze)
+                let pickerLabel = AccessibleActionLabel(title: "Replace photo", systemImage: "photo.on.rectangle")
                 PhotosPicker(selection: $selection, matching: .images) {
-                    AccessibleActionLabel(title: "Replace photo", systemImage: "photo.on.rectangle")
+                    pickerLabel
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 29))
+                        .background(TinyLunchStyle.card, in: Capsule())
                 }
                 .disabled(model.busy || model.importing)
                 .accessibilityLabel("Replace photo")
@@ -451,8 +452,7 @@ struct CaptureView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
                 Text("Let’s take a look.")
-                    .font(TinyLunchFont.display(34, relativeTo: .largeTitle))
-                    .foregroundStyle(TinyLunchStyle.brand)
+                    .display()
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($reviewHeadingFocused)
@@ -465,7 +465,7 @@ struct CaptureView: View {
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("On your plate")
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text("\(meal.items.count) items")
@@ -474,7 +474,7 @@ struct CaptureView: View {
                 }
             } else {
                 HStack {
-                    Text("On your plate").font(.system(.title3, design: .rounded, weight: .bold))
+                    Text("On your plate").display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Text("\(meal.items.count) items").font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
@@ -536,7 +536,7 @@ struct CaptureView: View {
                 .accessibilityLabel("Add food")
                 .accessibilityHint("Adds a food using the local catalog or an on-device model estimate.")
                 .accessibilityFocused($addFoodFocused)
-            }.padding(.horizontal, 18).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 26))
+            }.padding(.horizontal, 18).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 28))
             Text("Tap a food to correct it. Portions are suggestions until you confirm them.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
@@ -550,8 +550,8 @@ struct CaptureView: View {
         VStack(spacing: 8) {
             if !typeSize.isAccessibilitySize {
                 ViewThatFits(in: .horizontal) {
-                    HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).monospacedDigit().font(.headline) }
-                    VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).monospacedDigit().font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
+                    HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).display(22, relativeTo: .headline, color: TinyLunchStyle.ink).monospacedDigit() }
+                    VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).display(22, relativeTo: .headline, color: TinyLunchStyle.ink).monospacedDigit() }.frame(maxWidth: .infinity, alignment: .leading)
                 }
             }
             Button { Task { await model.save() } } label: {
@@ -634,8 +634,7 @@ struct CaptureView: View {
 
     private var wordmark: some View {
         Text("TinyLunch")
-            .font(TinyLunchFont.display(22, relativeTo: .title2))
-            .foregroundStyle(TinyLunchStyle.brand)
+            .display(22, relativeTo: .title2)
             .lineLimit(1)
             .minimumScaleFactor(0.5)
             .frame(minHeight: 44, alignment: .leading)
@@ -753,7 +752,7 @@ struct AnalysisAvailabilityCard: View {
     private var actionButtons: some View {
         if let action = state.primaryAction, includes(action) {
             if emphasizesRecovery {
-                button(action).buttonStyle(.borderedProminent)
+                button(action).buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
             } else {
                 button(action).buttonStyle(.borderless)
             }

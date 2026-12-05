@@ -16,14 +16,11 @@ enum TinyLunchStyle {
         : UIColor(red: 0.975, green: 0.961, blue: 0.935, alpha: 1) })
     static let card = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.13, green: 0.14, blue: 0.12, alpha: 1) : .white })
-    static let accent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 1, green: 0.68, blue: 0.48, alpha: 1)
-        : UIColor(red: 0.45, green: 0.16, blue: 0.06, alpha: 1) })
     /// Body and caption copy. Dark enough for small text on paper, cards, and the soft fill.
     static let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.93, green: 0.90, blue: 0.85, alpha: 1)
         : UIColor(red: 0.24, green: 0.16, blue: 0.11, alpha: 1) })
-    /// The app icon's rust, lighter in dark mode. Primary buttons, the plate, and display type.
+    /// The app icon's rust, lighter in dark mode. The app tint, primary buttons, the plate, and display type.
     static let brand = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 1, green: 0.68, blue: 0.48, alpha: 1)
         : UIColor(red: 0.65, green: 0.24, blue: 0.11, alpha: 1) })
@@ -46,6 +43,11 @@ struct TinyLunchCard: ViewModifier {
 extension View {
     func tinyLunchCard() -> some View { modifier(TinyLunchCard()) }
 
+    /// Bricolage display type for screen titles (brand) and section titles (ink).
+    func display(_ size: CGFloat = 34, relativeTo style: Font.TextStyle = .largeTitle, color: Color = TinyLunchStyle.brand) -> some View {
+        font(TinyLunchFont.display(size, relativeTo: style)).foregroundStyle(color)
+    }
+
     /// Paper that runs under the floating tab bar. The closure form keeps the
     /// layout in the safe area; a ShapeStyle background would not.
     func tinylunchPaper() -> some View {
@@ -67,7 +69,7 @@ struct PrimaryAction: ButtonStyle {
         configuration.label.font(.headline)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 26).padding(.vertical, 16).padding(.horizontal, 20)
-            .foregroundStyle(enabled && prominent ? TinyLunchStyle.onBrand : TinyLunchStyle.ink)
+            .foregroundStyle(enabled && prominent ? TinyLunchStyle.onBrand : configuration.role == .destructive ? Color.red : TinyLunchStyle.ink)
             .background(enabled && prominent ? TinyLunchStyle.brand : TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 29))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
@@ -132,7 +134,7 @@ struct MedicalDisclaimer: View {
     private var message: some View {
         let icon = Image(systemName: "cross.case")
             .font(prominent ? .subheadline : .caption)
-            .foregroundStyle(TinyLunchStyle.accent)
+            .foregroundStyle(TinyLunchStyle.brand)
             .accessibilityHidden(true)
         let copy = Text("TinyLunch is not a medical device. These are estimates only, not medical or dietary advice. Consult a qualified professional for guidance about your health.")
             .font(prominent ? .headline : .footnote)
@@ -210,14 +212,15 @@ struct FoodBadge: View {
         // Decoration only; this mapping never establishes a food identity or calorie value.
         let symbols: [(String, String)] = [("rice", "🍚"), ("avocado", "🥑"), ("salad", "🥗"),
             ("egg", "🥚"), ("pizza", "🍕"), ("pasta", "🍝"), ("bread", "🍞"),
-            ("chicken", "🍗"), ("apple", "🍎"), ("banana", "🍌"), ("coffee", "☕️")]
+            ("chicken", "🍗"), ("apple", "🍎"), ("banana", "🍌"), ("coffee", "☕️"),
+            ("salmon", "🐟"), ("fish", "🐟"), ("broccoli", "🥦"), ("oat", "🥣")]
         return symbols.first { lower.contains($0.0) }?.1 ?? "🍽️"
     }
     var body: some View {
         Text(emoji)
             .font(.title2)
             .frame(minWidth: size, minHeight: size)
-            .background(TinyLunchStyle.soft, in: RoundedRectangle(cornerRadius: size * 0.3))
+            .background(TinyLunchStyle.soft, in: Circle())
             .accessibilityHidden(true)
             .accessibilityIdentifier("decorativeGlyph")
     }
@@ -249,7 +252,8 @@ struct PlateHero: View {
     private var foods: [PlateFood] { PlateFood.foods(in: meal, limit: Self.slots.count) }
 
     var body: some View {
-        Button {
+        let reduceMotion = reduceMotion
+        return Button {
             taps += 1
             if taps.isMultiple(of: 5) { chef = true }
         } label: {
@@ -300,7 +304,7 @@ struct PlateHero: View {
 }
 
 /// The plate illustration, drawn in a 342 by 318 space and scaled to fit.
-private struct PlateArt: View {
+struct PlateArt: View {
     static let size = CGSize(width: 342, height: 318)
     @Environment(\.colorScheme) private var scheme
 
@@ -508,7 +512,7 @@ struct SurpriseSheet: View {
                         .rotationEffect(.degrees(served && !reduceMotion ? -8 : 0))
                         .accessibilityHidden(true)
                     Text(kind == .chef ? (served ? "On the house." : "The chef’s table") : "A little toast.")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .display()
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -526,7 +530,7 @@ struct SurpriseSheet: View {
             }
             .background(TinyLunchStyle.paper)
         }
-        .tint(TinyLunchStyle.accent)
+        .tint(TinyLunchStyle.brand)
         .safeAreaInset(edge: .bottom) {
             Button("Done") { dismiss() }
                 .font(.body.weight(.semibold))
@@ -599,10 +603,11 @@ struct PrivacySheet: View {
 
     private var privacyHeading: some View {
         let icon = Image(systemName: "lock.iphone")
-            .font(.title2)
+            .font(.title2.weight(.semibold))
+            .foregroundStyle(TinyLunchStyle.brand)
             .accessibilityHidden(true)
         let title = Text("Processed on this iPhone")
-            .font(.title2.weight(.bold))
+            .display(28, relativeTo: .title)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         return Group {

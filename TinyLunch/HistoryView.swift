@@ -23,6 +23,9 @@ struct HistoryView: View {
                     List {
                         Section {
                             VStack(alignment: .leading, spacing: 8) {
+                                Text("History")
+                                    .display()
+                                    .accessibilityAddTraits(.isHeader)
                                 Text("Your saved meals, just as you left them.")
                                     .font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
                                     .fixedSize(horizontal: false, vertical: true)
@@ -38,7 +41,7 @@ struct HistoryView: View {
                                         VStack(alignment: .leading, spacing: 6) {
                                             Text(meal.title).font(.headline)
                                                 .fixedSize(horizontal: false, vertical: true)
-                                            Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.accent)
+                                            Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.brand)
                                                 .fixedSize(horizontal: false, vertical: true)
                                             if meal.isIncomplete {
                                                 Text("Incomplete estimate").font(.caption).foregroundStyle(TinyLunchStyle.ink)
@@ -73,11 +76,16 @@ struct HistoryView: View {
                         }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                     }
                     .scrollContentBackground(.hidden)
+                    // The same 24 pt column as the capture screens, with the title near the top.
+                    .contentMargins(.horizontal, 24, for: .scrollContent)
+                    .contentMargins(.top, 0, for: .scrollContent)
+                    .listSectionSpacing(.compact)
                 }
             }
             .pillTabBar()
             .tinylunchPaper()
             .navigationTitle("History")
+            .toolbar(.hidden, for: .navigationBar)
             .alert("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
                 Button("Delete meal", role: .destructive) {
                     if let meal = pendingDelete { Task { await model.delete(meal) } }
@@ -97,7 +105,7 @@ struct HistoryView: View {
     private func emptyHistory(scale: CGFloat, top: CGFloat, bottom: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 22 * max(scale, 0.7)) {
             Text(model.historyLoaded ? "No saved meals" : "History unavailable")
-                .font(.system(scale < 0.7 ? .title : .largeTitle, design: .rounded, weight: .bold))
+                .display(34 * max(scale, 0.8), relativeTo: scale < 0.7 ? .title : .largeTitle)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -132,29 +140,17 @@ struct HistoryView: View {
                 .font(.footnote).foregroundStyle(TinyLunchStyle.ink)
                 .accessibilityIdentifier("historyLocalNote")
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, 24)
         .padding(.top, top)
         .padding(.bottom, bottom)
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private func emptyBoard(scale: CGFloat) -> some View {
-        let width = 154 * scale
-        let height = 174 * scale
-        return ZStack {
-            RoundedRectangle(cornerRadius: 28 * scale).fill(TinyLunchStyle.soft)
-                .frame(width: width, height: height).rotationEffect(.degrees(-10)).offset(x: -12 * scale, y: 3 * scale)
-            VStack(spacing: 16 * scale) {
-                Text("🥡").font(.system(size: 60 * scale))
-                    .accessibilityHidden(true)
-                    .accessibilityIdentifier("decorativeGlyph")
-                Capsule().fill(TinyLunchStyle.soft).frame(width: 70 * scale, height: 6 * scale)
-                Capsule().fill(TinyLunchStyle.soft.opacity(0.65)).frame(width: 44 * scale, height: 6 * scale)
-            }.frame(width: width, height: height).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 28 * scale))
-                .rotationEffect(.degrees(6)).offset(x: 12 * scale)
-        }
-        .frame(height: 214 * scale)
-        .accessibilityHidden(true)
+        PlateArt()
+            .aspectRatio(PlateArt.size.width / PlateArt.size.height, contentMode: .fit)
+            .frame(height: 200 * scale)
+            .frame(maxWidth: .infinity)
     }
 
     private var availabilityCard: some View {
@@ -192,7 +188,7 @@ struct SavedMealView: View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(meal.title).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text(meal.title).display()
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(meal.savedAt, format: .dateTime.day().month(.wide).year().hour().minute())
@@ -201,7 +197,7 @@ struct SavedMealView: View {
                 }
                 MealSummary(meal: meal, context: .saved)
                 MedicalDisclaimer(prominent: false)
-                Text("On your plate").font(.system(.title3, design: .rounded, weight: .bold))
+                Text("On your plate").display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 18) {
                     ForEach(meal.items) { item in
@@ -217,9 +213,8 @@ struct SavedMealView: View {
                     .font(.footnote).foregroundStyle(TinyLunchStyle.ink)
                 Button(role: .destructive) { confirmingDelete = true } label: {
                     AccessibleActionLabel(title: "Delete meal", systemImage: "trash")
-                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PrimaryAction(prominent: false))
                 .accessibilityIdentifier("deleteSavedMeal")
                 .accessibilityLabel("Delete meal")
                 .accessibilityHint("Asks you to confirm before deleting this meal.")
