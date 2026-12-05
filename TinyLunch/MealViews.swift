@@ -318,6 +318,7 @@ struct FoodEditor: View {
             Text(issue?.message ?? "")
         }
         .onAppear { Task { @MainActor in introFocused = true } }
+        .sensoryFeedback(.selection, trigger: portionChange)
         .task(id: catalogQuery) { await searchCatalog() }
         .onChange(of: portionFocused) { _, focused in if !focused { portionWasEdited = true } }
         .onChange(of: name) { _, _ in invalidateCatalogSelection() }

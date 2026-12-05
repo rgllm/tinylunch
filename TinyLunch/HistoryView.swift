@@ -147,9 +147,9 @@ struct HistoryView: View {
     }
 
     private func emptyBoard(scale: CGFloat) -> some View {
-        PlateArt()
-            .aspectRatio(PlateArt.size.width / PlateArt.size.height, contentMode: .fit)
-            .frame(height: 200 * scale)
+        // The same tappable plate as the home screen, chef's table included.
+        PlateHero()
+            .frame(width: 215 * scale)
             .frame(maxWidth: .infinity)
     }
 

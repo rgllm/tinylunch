@@ -259,11 +259,20 @@ struct PlateHero: View {
         } label: {
             PlateArt()
                 .aspectRatio(PlateArt.size.width / PlateArt.size.height, contentMode: .fit)
-                .keyframeAnimator(initialValue: 1.0, trigger: taps) { content, scale in
-                    content.scaleEffect(reduceMotion ? 1 : scale)
+                .keyframeAnimator(initialValue: Wobble(), trigger: taps) { content, wobble in
+                    content
+                        .scaleEffect(reduceMotion ? 1 : wobble.scale)
+                        .rotationEffect(.degrees(reduceMotion ? 0 : wobble.angle))
                 } keyframes: { _ in
-                    SpringKeyframe(0.94, duration: 0.12)
-                    SpringKeyframe(1, duration: 0.4)
+                    KeyframeTrack(\.scale) {
+                        SpringKeyframe(0.94, duration: 0.12)
+                        SpringKeyframe(1, duration: 0.4)
+                    }
+                    KeyframeTrack(\.angle) {
+                        CubicKeyframe(-7, duration: 0.1)
+                        CubicKeyframe(5, duration: 0.12)
+                        SpringKeyframe(0, duration: 0.35)
+                    }
                 }
                 .frame(maxWidth: .infinity)
                 .contentShape(Rectangle())
@@ -303,8 +312,106 @@ struct PlateHero: View {
     }
 }
 
+private struct Wobble {
+    var scale = 1.0
+    var angle = 0.0
+}
+
+/// The plate turning slowly while the model works. Holds still with Reduce Motion.
+struct SpinningPlate: View {
+    var size: CGFloat = 40
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spinning = false
+
+    var body: some View {
+        PlateArt()
+            .frame(width: size, height: size * PlateArt.size.height / PlateArt.size.width)
+            .rotationEffect(.degrees(spinning ? 360 : 0))
+            .animation(spinning ? .linear(duration: 2.4).repeatForever(autoreverses: false) : nil, value: spinning)
+            .onAppear { spinning = !reduceMotion }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Playful lines under the analysis status. Decoration only: they claim no step, progress, or result.
+struct KitchenChatter: View {
+    private static let lines: [LocalizedStringKey] = [
+        "Our tiny chef is taking a look.",
+        "Sizing things up.",
+        "Staying right here on your iPhone.",
+        "Peeking under the garnish.",
+        "Good things take a moment.",
+    ]
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2.8)) { context in
+            let index = Int(context.date.timeIntervalSinceReferenceDate / 2.8) % Self.lines.count
+            Text(Self.lines[index])
+                .font(.footnote)
+                .foregroundStyle(TinyLunchStyle.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .id(index)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.3), value: index)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A one-shot burst of food from the point it is attached to. Nothing with Reduce Motion.
+struct FoodBurst: View {
+    private static let foods = ["🥑", "🍋", "🥐", "🍓", "🍳", "🥕", "🍅", "🧀"]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var burst = false
+    @State private var faded = false
+
+    var body: some View {
+        ZStack {
+            if !reduceMotion {
+                ForEach(Array(Self.foods.enumerated()), id: \.offset) { index, food in
+                    let angle = Double(index) / Double(Self.foods.count) * 2 * .pi - .pi / 2
+                    let distance: CGFloat = index.isMultiple(of: 2) ? 110 : 80
+                    Text(food)
+                        .font(.title2)
+                        .offset(x: burst ? cos(angle) * distance : 0, y: burst ? sin(angle) * distance : 0)
+                        .scaleEffect(burst ? 1 : 0.3)
+                        .rotationEffect(.degrees(burst ? Double(index * 40 - 140) : 0))
+                        .opacity(faded ? 0 : 1)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.spring(duration: 0.9, bounce: 0.25)) { burst = true }
+            withAnimation(.easeIn(duration: 0.5).delay(0.8)) { faded = true }
+        }
+    }
+}
+
+/// Slides a view up into place after a short delay. Appears at once with Reduce Motion.
+struct PopIn: ViewModifier {
+    var delay: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 14)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.spring(duration: 0.45, bounce: 0.3).delay(delay)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func popIn(delay: Double = 0) -> some View { modifier(PopIn(delay: delay)) }
+}
+
 /// The plate illustration, drawn in a 342 by 318 space and scaled to fit.
-struct PlateArt: View {
+private struct PlateArt: View {
     static let size = CGSize(width: 342, height: 318)
     @Environment(\.colorScheme) private var scheme
 

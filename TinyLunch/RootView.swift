@@ -135,6 +135,10 @@ struct CaptureView: View {
             }
             .sensoryFeedback(.success, trigger: model.savedNotice) { _, saved in saved }
             .sensoryFeedback(.selection, trigger: toast)
+            .sensoryFeedback(trigger: model.draft?.items.count) { old, new in
+                guard let old, let new, new < old else { return nil }
+                return .impact(weight: .light)
+            }
             #if DEBUG
             .onAppear {
                 if ProcessInfo.processInfo.arguments.contains("--show-toast") { toast = true }
@@ -262,11 +266,15 @@ struct CaptureView: View {
                         savedNotice(saved).padding(.top, 24)
                     } else {
                         if !typeSize.isAccessibilitySize { PlateHero(meal: lastMeal).padding(.top, 12) }
+                        Label(mealtime.title, systemImage: mealtime.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(TinyLunchStyle.brand)
+                            .padding(.top, 16)
                         Text("What’s on your plate?")
                             .display(46)
                             .tracking(-0.9)
                             .fixedSize(horizontal: false, vertical: true)
-                            .padding(.top, 16)
+                            .padding(.top, 4)
                             .accessibilityAddTraits(.isHeader)
                             .accessibilityFocused($heroFocused)
                         if let lastMeal {
@@ -321,12 +329,29 @@ struct CaptureView: View {
         }
     }
 
+    private static let signOffs: [LocalizedStringKey] = ["Bon appétit.", "Plate noted.", "Saved, crumbs and all.", "Tucked away on this iPhone."]
+
+    /// A mealtime greeting for the home heading. Playful only: it never suggests what or when to eat.
+    private var mealtime: (title: LocalizedStringKey, symbol: String) {
+        switch Calendar.current.component(.hour, from: .now) {
+        case 5..<11: ("Breakfast o’clock", "sun.horizon")
+        case 11..<15: ("Lunchtime", "sun.max")
+        case 15..<18: ("Snack o’clock", "cup.and.saucer")
+        case 18..<22: ("Dinnertime", "fork.knife")
+        default: ("Late-night bite", "moon.stars")
+        }
+    }
+
     private func savedNotice(_ saved: Meal) -> some View {
         VStack(alignment: .leading, spacing: 12) {
             Label("Meal saved", systemImage: "checkmark.circle.fill")
                 .display(34, relativeTo: .largeTitle)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($savedFocused)
+                .overlay { FoodBurst() }
+            Text(Self.signOffs[abs(saved.id.hashValue) % Self.signOffs.count])
+                .font(.headline)
+                .foregroundStyle(TinyLunchStyle.brand)
             Text(saved.title).font(.headline)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityIdentifier("savedMealTitle")
@@ -460,7 +485,7 @@ struct CaptureView: View {
                     .foregroundStyle(TinyLunchStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
-            MealSummary(meal: meal)
+            MealSummary(meal: meal).popIn()
             MedicalDisclaimer(prominent: false)
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
@@ -516,6 +541,7 @@ struct CaptureView: View {
                         .accessibilityHint("Correct or remove this food.")
                         .accessibilityIdentifier("foodOptions-\(item.name)")
                     }.padding(.vertical, 16).disabled(model.busy || model.saving)
+                    .popIn(delay: 0.15 + 0.08 * Double(meal.items.firstIndex { $0.id == item.id } ?? 0))
                     if item.id != meal.items.last?.id { Divider() }
                 }
                 if meal.items.isEmpty {
@@ -650,14 +676,17 @@ struct CaptureView: View {
     private var activityRow: some View {
         let status = model.importing ? "Importing photo…" : "Estimating on your iPhone…"
         return HStack(alignment: .center, spacing: 16) {
-            ProgressView().accessibilityHidden(true)
-            Text(status)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.updatesFrequently)
-                .accessibilityFocused($activityFocused)
-                .accessibilityIdentifier("analysisActivity")
+            SpinningPlate()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityFocused($activityFocused)
+                    .accessibilityIdentifier("analysisActivity")
+                if !model.importing { KitchenChatter() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button("Cancel") { model.cancel() }
                 .font(.subheadline.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
