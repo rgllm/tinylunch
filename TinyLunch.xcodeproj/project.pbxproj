@@ -27,6 +27,7 @@
 		568CCB1A65518D0475DAB6AF /* MealEstimateMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */; };
 		D8AB850C2FB299CA679C308E /* NutritionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */; };
 		C02F5F1538E36F2B88D5A1E7 /* NutritionCatalog in Resources */ = {isa = PBXBuildFile; fileRef = E5C14F816456E2E30E7B70A2 /* NutritionCatalog */; };
+		0A3F384AF25437D8AED08AA4 /* Fonts in Resources */ = {isa = PBXBuildFile; fileRef = 2BCBEFAB69744688CAAFAE6A /* Fonts */; };
 		2A0EC3AF1C065B282E7C3A9C /* NutritionCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876F018B4428FDDFDAB1DA4D /* NutritionCatalogTests.swift */; };
 		24BDB1A50FD27E8B754028CD /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD08B17AEA7E3CA0A9F86D6A /* AppModelTests.swift */; };
 /* End PBXBuildFile section */
@@ -72,6 +73,7 @@
 		9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MealEstimateMapping.swift"; sourceTree = "<group>"; };
 		A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NutritionCatalog.swift"; sourceTree = "<group>"; };
 		E5C14F816456E2E30E7B70A2 /* NutritionCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/NutritionCatalog"; sourceTree = "<group>"; };
+		2BCBEFAB69744688CAAFAE6A /* Fonts */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/Fonts"; sourceTree = "<group>"; };
 		876F018B4428FDDFDAB1DA4D /* NutritionCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCatalogTests.swift; sourceTree = "<group>"; };
 		CD08B17AEA7E3CA0A9F86D6A /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -114,6 +116,7 @@
 				9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */,
 				A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */,
 				E5C14F816456E2E30E7B70A2 /* NutritionCatalog */,
+				2BCBEFAB69744688CAAFAE6A /* Fonts */,
 				E4A1C0D9B8F7465A91C23D10 /* AnalysisAvailability.swift */,
 				362409DD09B5B3CD093931E7 /* AppModel.swift */,
 				190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */,
@@ -248,6 +251,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				C02F5F1538E36F2B88D5A1E7 /* NutritionCatalog in Resources */,
+				0A3F384AF25437D8AED08AA4 /* Fonts in Resources */,
 				6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */,
 				0D94D56A81CDB6BCBFD05186 /* Localizable.xcstrings in Resources */,
 				B7A96A7859E57FE0CE187FC7 /* PrivacyInfo.xcprivacy in Resources */,

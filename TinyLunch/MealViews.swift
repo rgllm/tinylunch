@@ -4,26 +4,17 @@ struct MealSummary: View {
     enum Context { case draft, saved }
     let meal: Meal
     var context = Context.draft
-    @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 54
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.dynamicTypeSize) private var typeSize
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack(alignment: .top) {
-                Text(meal.isIncomplete ? "Known foods subtotal" : "Estimated meal total")
-                    .font(.subheadline.weight(.medium))
-                    .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .accessibilityAddTraits(.isHeader)
-                if !typeSize.isAccessibilitySize {
-                    Text("🍽️").font(.title).frame(width: 44, height: 44)
-                        .accessibilityHidden(true)
-                        .accessibilityIdentifier("decorativeGlyph")
-                }
-            }.foregroundStyle(TinyLunchStyle.ink)
+            Text(meal.isIncomplete ? "Known foods subtotal" : "Estimated meal total")
+                .font(.subheadline.weight(.medium))
+                .foregroundStyle(TinyLunchStyle.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
             Text(meal.calorieLabel)
-                .font(.system(size: amountSize, weight: .semibold, design: .rounded))
-                .foregroundStyle(TinyLunchStyle.accent)
+                .display(54)
                 .monospacedDigit()
                 .contentTransition(.numericText()).animation(reduceMotion ? nil : .easeOut(duration: 0.2), value: meal.calories)
                 .fixedSize(horizontal: false, vertical: true)
@@ -59,7 +50,7 @@ struct FoodRow: View {
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(item.calories.map { "\($0.formatted(.number.precision(.fractionLength(0)))) kcal" } ?? "Not estimated")
-                        .font(.headline).monospacedDigit().foregroundStyle(TinyLunchStyle.accent)
+                        .font(.headline).monospacedDigit().foregroundStyle(TinyLunchStyle.brand)
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(item.identityConfirmed ? "Confirmed food" : "Suggested food")
@@ -209,6 +200,7 @@ struct FoodEditor: View {
                             portionButton("Original", multiplier: 1, original: original, hint: "Restores the original portion.")
                             portionButton("Double", multiplier: 2, original: original, hint: "Sets the portion to double the original weight.")
                         }
+                        .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     }
                     Group {
                         if allowsIdentityEdit {
@@ -326,6 +318,7 @@ struct FoodEditor: View {
             Text(issue?.message ?? "")
         }
         .onAppear { Task { @MainActor in introFocused = true } }
+        .sensoryFeedback(.selection, trigger: portionChange)
         .task(id: catalogQuery) { await searchCatalog() }
         .onChange(of: portionFocused) { _, focused in if !focused { portionWasEdited = true } }
         .onChange(of: name) { _, _ in invalidateCatalogSelection() }
@@ -363,7 +356,7 @@ struct FoodEditor: View {
     private var editorIntro: some View {
         VStack(alignment: .leading, spacing: 3) {
             Text("Make it your portion")
-                .font(.body.weight(.semibold))
+                .display(22, relativeTo: .title3)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityFocused($introFocused)
@@ -461,9 +454,12 @@ struct FoodEditor: View {
         }
             .buttonStyle(.plain)
             .font(.headline)
+            .foregroundStyle(TinyLunchStyle.brand)
             .fixedSize(horizontal: true, vertical: false)
+            .padding(.horizontal, 16)
             .frame(minHeight: 44)
-            .contentShape(Rectangle())
+            .background(TinyLunchStyle.soft, in: Capsule())
+            .contentShape(Capsule())
             .disabled(original * multiplier > 10_000)
             .accessibilityHint(hint)
     }
