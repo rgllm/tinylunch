@@ -150,6 +150,41 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(app.descendants(matching: .any)["todayCard"].label.contains("2 meals saved"))
     }
 
+    @MainActor func testWelcomeShowsOnceWithLiveModelStatus() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--show-welcome", "--example-meal"]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Welcome to TinyLunch"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.descendants(matching: .any)["welcomeModelReady"].exists)
+        try audit(app)
+        app.buttons["dismissWelcome"].tap()
+        XCTAssertTrue(app.staticTexts["Welcome to TinyLunch"].waitForNonExistence(timeout: 5))
+
+        app.terminate()
+        app.launchArguments = ["--ui-testing", "--keep-welcome-state"]
+        app.launch()
+        XCTAssertTrue(app.buttons["Take photo"].waitForExistence(timeout: 10))
+        XCTAssertFalse(app.staticTexts["Welcome to TinyLunch"].waitForExistence(timeout: 2))
+    }
+
+    @MainActor func testWelcomeWithoutAppleIntelligencePointsToHistory() throws {
+        let size = "-UIPreferredContentSizeCategoryName"
+        let category = "UICTContentSizeCategoryAccessibilityXXXL"
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--show-welcome", "--analysis-unavailable", size, category]
+        app.launch()
+        XCTAssertTrue(app.staticTexts["Welcome to TinyLunch"].waitForExistence(timeout: 10))
+        let settings = app.buttons["openAnalysisSettings"]
+        scrollUntilExists(settings, in: app)
+        try audit(app)
+        let history = app.buttons["openHistoryFromAnalysis"]
+        reveal(history, in: app)
+        assertMinimumHitTarget(history)
+        history.tap()
+        XCTAssertTrue(app.staticTexts["Welcome to TinyLunch"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
+    }
+
     @MainActor func testNormalBuildDoesNotShowFixtureMeal() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--reset-history"]
