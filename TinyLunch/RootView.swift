@@ -108,7 +108,8 @@ struct CaptureView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                if let meal = model.draft { saveBar(meal) }
+                // At accessibility sizes a pinned bar would cover most of the review, so it scrolls with it.
+                if let meal = model.draft, !typeSize.isAccessibilitySize { saveBar(meal) }
             }
             .tinylunchPaper()
             .navigationBarTitleDisplayMode(.inline)
@@ -562,6 +563,7 @@ struct CaptureView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
+            if typeSize.isAccessibilitySize { saveControls(meal) }
         }
     }
 
@@ -571,6 +573,14 @@ struct CaptureView: View {
                 HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).monospacedDigit().font(.headline) }
                 VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).monospacedDigit().font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
             }
+            saveControls(meal)
+        }.padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
+            .background(TinyLunchStyle.paper)
+            .overlay(alignment: .top) { Divider() }
+    }
+
+    private func saveControls(_ meal: Meal) -> some View {
+        VStack(spacing: 8) {
             Button { Task { await model.save() } } label: {
                 HStack(alignment: .center, spacing: 8) {
                     if model.saving {
@@ -593,9 +603,7 @@ struct CaptureView: View {
                 .font(.caption).foregroundStyle(TinyLunchStyle.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-        }.padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
-            .background(TinyLunchStyle.paper)
-            .overlay(alignment: .top) { Divider() }
+        }
     }
 
     private func saveEstimateLabel(_ meal: Meal) -> some View {
