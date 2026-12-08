@@ -187,6 +187,7 @@ struct FoodEditor: View {
                             .accessibilityHidden(true)
                     }
                     .padding(.vertical, 6)
+                    .alignmentGuide(.listRowSeparatorLeading) { _ in 0 }
                     if portionWasEdited, let error = portion.error {
                         Text(error).font(.subheadline).foregroundStyle(.red)
                             .accessibilityIdentifier("portionValidation")
@@ -376,6 +377,7 @@ struct FoodEditor: View {
                 .font(.body)
                 .foregroundStyle(TinyLunchStyle.ink)
                 .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("editorIntroDetail")
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }

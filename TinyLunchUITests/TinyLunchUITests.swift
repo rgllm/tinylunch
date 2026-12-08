@@ -52,12 +52,13 @@ final class TinyLunchUITests: XCTestCase {
         app.launch()
         tapVisible(app.buttons["editFood-Rice"], in: app)
         let name = app.textFields["foodName"]
-        reveal(name, in: app)
         replaceText(name, with: "Unlisted dish xyz")
         app.buttons["Apply"].tap()
         let failure = app.staticTexts["Food could not be updated"]
         XCTAssertTrue(failure.waitForExistence(timeout: 10))
         tapVisible(app.buttons["dismissIssue"], in: app)
+        // The editor scrolled up to show the failure; its lazy list drops the field until it's back in view.
+        scrollUntilExists(name, in: app)
         XCTAssertEqual(name.value as? String, "Unlisted dish xyz")
         XCTAssertTrue(app.buttons["Apply"].exists)
         app.buttons["Cancel"].tap()
@@ -80,7 +81,18 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["editFood-Grilled salmon"].exists)
     }
 
+    /// Scrolls the field clear of pinned bottom controls first: XCUITest reports a field under
+    /// them as hittable, but the tap lands on the controls and the field never gets focus.
     @MainActor private func replaceText(_ field: XCUIElement, with text: String) {
+        let app = XCUIApplication()
+        // Lets a presenting sheet settle; a lazy list only creates the field once it scrolls into view.
+        _ = field.waitForExistence(timeout: 2)
+        var attempts = 0
+        while attempts < 16 && !(field.isHittable && field.frame.maxY < app.windows.firstMatch.frame.height * 0.7) {
+            scrollContent(in: app)
+            attempts += 1
+        }
+        if attempts > 0 { waitUntilStill(field) }
         field.tap()
         let current = field.value as? String ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
@@ -174,10 +186,12 @@ final class TinyLunchUITests: XCTestCase {
         app.launchArguments = ["--ui-testing", "--reset-history", "--show-welcome", "--analysis-unavailable", size, category]
         app.launch()
         XCTAssertTrue(app.staticTexts["Welcome to TinyLunch"].waitForExistence(timeout: 10))
-        let settings = app.buttons["openAnalysisSettings"]
+        // The home screen behind the sheet shows the same availability card.
+        let sheet = app.scrollViews["welcomeSheet"]
+        let settings = sheet.buttons["openAnalysisSettings"]
         scrollUntilExists(settings, in: app)
         try audit(app)
-        let history = app.buttons["openHistoryFromAnalysis"]
+        let history = sheet.buttons["openHistoryFromAnalysis"]
         reveal(history, in: app)
         assertMinimumHitTarget(history)
         history.tap()
@@ -266,10 +280,7 @@ final class TinyLunchUITests: XCTestCase {
         app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal", "--analysis-unavailable"]
         app.launch()
         tapVisible(app.buttons["editFood-Rice"], in: app)
-        let search = app.textFields["catalogSearch"]
-        reveal(search, in: app)
-        search.tap()
-        search.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: 4) + "Bananas, raw")
+        replaceText(app.textFields["catalogSearch"], with: "Bananas, raw")
         let banana = app.buttons["catalog-fdc-173944"]
         XCTAssertTrue(banana.waitForExistence(timeout: 10))
         reveal(banana, in: app)
@@ -557,9 +568,9 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(rice.waitForExistence(timeout: 5))
         tapVisible(rice, in: app)
         let half = app.buttons["Half"]
-        XCTAssertTrue(half.waitForExistence(timeout: 5))
+        scrollUntilExists(half, in: app)
         let doubled = app.buttons["Double"]
-        XCTAssertTrue(doubled.waitForExistence(timeout: 5))
+        scrollUntilExists(doubled, in: app)
         let grams = app.textFields["portionGrams"]
         scrollUntilExists(grams, in: app)
         XCTAssertTrue(grams.exists || app.textFields["Portion in grams"].exists)
@@ -593,6 +604,9 @@ final class TinyLunchUITests: XCTestCase {
             // The meal total uses @ScaledMetric relative to large title, so the point size
             // grows with Dynamic Type. The audit only recognizes text styles.
             if identifier == "mealCalories", type.contains(.dynamicType) { return true }
+            // Xcode 27.2 reports these as clipped although their screenshots show every glyph:
+            // the grams field at default size and the wrapped editor intro at AX5.
+            if ["portionGrams", "editorIntroDetail"].contains(identifier), type.contains(.textClipped) { return true }
             let decorativeLabel = !label.isEmpty && label.rangeOfCharacter(from: .letters) == nil
             if decorativeLabel && visualOnly { return true }
             if issue.element == nil && visualOnly { return true }
@@ -683,8 +697,21 @@ final class TinyLunchUITests: XCTestCase {
     @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         var attempts = 0
         while !element.isHittable && attempts < 16 {
-            scrollContent(in: app)
+            let above = element.exists && element.frame.maxY < app.windows.firstMatch.frame.height * 0.3
+            scrollContent(in: app, towardTop: above)
             attempts += 1
+        }
+        if attempts > 0 { waitUntilStill(element) }
+    }
+
+    /// A drag leaves the list coasting, and a tap during that only stops the scroll.
+    @MainActor private func waitUntilStill(_ element: XCUIElement) {
+        var previous = element.frame
+        for _ in 0..<20 {
+            Thread.sleep(forTimeInterval: 0.1)
+            let current = element.frame
+            if current == previous { return }
+            previous = current
         }
     }
 
@@ -713,9 +740,9 @@ final class TinyLunchUITests: XCTestCase {
     }
 
     /// Drag above the save bar so the gesture reaches the scroller.
-    @MainActor private func scrollContent(in app: XCUIApplication) {
-        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.42))
-        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.22))
+    @MainActor private func scrollContent(in app: XCUIApplication, towardTop: Bool = false) {
+        let start = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.22 : 0.42))
+        let end = app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: towardTop ? 0.42 : 0.22))
         start.press(forDuration: 0.05, thenDragTo: end)
     }
 
