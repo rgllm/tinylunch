@@ -182,7 +182,7 @@ final class AnalysisAvailabilityTests: XCTestCase {
 private struct ScriptedEstimator: FoodEstimating {
     var modelAvailability: AnalysisAvailabilityState
     func availability() async -> AnalysisAvailabilityState { modelAvailability }
-    func analyze(_ image: Data) async throws -> [FoodItem] { [] }
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] { [] }
     func estimate(name: String, preparation: String) async throws -> FoodItem {
         FoodItem(name: name, grams: 100, kcalPer100g: 100, preparation: preparation)
     }

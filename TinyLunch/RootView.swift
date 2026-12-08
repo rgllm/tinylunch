@@ -359,11 +359,12 @@ struct CaptureView: View {
                     Text("Keep the whole meal in view. You can adjust the estimate next.")
                         .foregroundStyle(TinyLunchStyle.ink)
                         .fixedSize(horizontal: false, vertical: true)
-                    Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: 310)
+                    Image(uiImage: image).resizable().scaledToFit().frame(maxHeight: typeSize.isAccessibilitySize ? 180 : 310)
                         .frame(maxWidth: .infinity).clipShape(RoundedRectangle(cornerRadius: 28))
                         .accessibilityLabel("Selected food photo")
                         .accessibilityHint("Preview of the meal you can analyze.")
                         .accessibilityAddTraits(.isImage)
+                    photoNoteField
                 }
             } else if model.savedNotice, let saved = model.savedMeal {
                 VStack(alignment: .leading, spacing: 12) {
@@ -496,6 +497,14 @@ struct CaptureView: View {
                     .foregroundStyle(TinyLunchStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let note = model.draftNote {
+                IconLabel(title: "Estimated with your note: “\(note)”. The note isn’t saved.", systemImage: "text.bubble")
+                    .font(.subheadline)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                    .padding(12)
+                    .background(TinyLunchStyle.soft.opacity(0.3), in: RoundedRectangle(cornerRadius: 16))
+                    .accessibilityIdentifier("draftNote")
+            }
             MealSummary(meal: meal)
             MedicalDisclaimer(prominent: false)
             if typeSize.isAccessibilitySize {
@@ -578,6 +587,33 @@ struct CaptureView: View {
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
             if typeSize.isAccessibilitySize { saveControls(meal) }
+        }
+    }
+
+    private var photoNoteField: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text("Anything the photo can’t show?")
+                .font(.subheadline.weight(.semibold))
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityHidden(true)
+            TextField("For example, olive oil, about 300 g", text: $model.photoNote)
+                .submitLabel(.done)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 48)
+                .background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 14))
+                .disabled(model.busy || model.importing)
+                .onChange(of: model.photoNote) { _, note in
+                    if note.count > MealEstimateMapping.maxNoteLength {
+                        model.photoNote = String(note.prefix(MealEstimateMapping.maxNoteLength))
+                    }
+                }
+                .accessibilityLabel("Anything the photo can’t show?")
+                .accessibilityHint("Optional. For example cooking oil, sauces or weight. Up to 200 characters. Used for this estimate only and not saved.")
+                .accessibilityIdentifier("photoNote")
+            if model.photoNote.count > 150 {
+                Text("\(model.photoNote.count) of 200 characters")
+                    .font(.caption).foregroundStyle(TinyLunchStyle.ink)
+            }
         }
     }
 

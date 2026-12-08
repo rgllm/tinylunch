@@ -129,7 +129,7 @@ final class SavedMealEditingTests: XCTestCase {
 private actor OfflineEstimator: FoodEstimating {
     var calls = 0
     func availability() async -> AnalysisAvailabilityState { .appleIntelligenceNotEnabled }
-    func analyze(_ image: Data) async throws -> [FoodItem] { calls += 1; return [] }
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] { calls += 1; return [] }
     func estimate(name: String, preparation: String) async throws -> FoodItem {
         calls += 1
         throw EstimateError.refused

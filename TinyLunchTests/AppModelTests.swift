@@ -200,7 +200,7 @@ private actor CorrectionEstimator: FoodEstimating {
     var calls = 0
     init(fails: Bool = false) { self.fails = fails }
     func availability() async -> AnalysisAvailabilityState { .ready }
-    func analyze(_ image: Data) async throws -> [FoodItem] { [] }
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] { [] }
     func estimate(name: String, preparation: String) async throws -> FoodItem {
         calls += 1
         if fails { throw EstimateError.refused }
@@ -212,7 +212,7 @@ private actor DeferredCorrectionEstimator: FoodEstimating {
     private var pending: CheckedContinuation<FoodItem, any Error>?
     var waiting: Bool { pending != nil }
     func availability() async -> AnalysisAvailabilityState { .ready }
-    func analyze(_ image: Data) async throws -> [FoodItem] { [] }
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] { [] }
     func estimate(name: String, preparation: String) async throws -> FoodItem {
         try await withCheckedThrowingContinuation { pending = $0 }
     }

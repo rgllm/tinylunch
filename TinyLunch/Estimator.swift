@@ -5,7 +5,7 @@ import ImageIO
 
 protocol FoodEstimating: Sendable {
     func availability() async -> AnalysisAvailabilityState
-    func analyze(_ image: Data) async throws -> [FoodItem]
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem]
     func estimate(name: String, preparation: String) async throws -> FoodItem
 }
 
@@ -74,7 +74,7 @@ actor AppleEstimator: FoodEstimating {
         )
     }
 
-    func analyze(_ image: Data) async throws -> [FoodItem] {
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] {
         let model = try onDeviceModel(requiresVision: true)
         let cgImage = try Self.cgImage(from: image)
         let session = LanguageModelSession(
@@ -109,9 +109,7 @@ actor AppleEstimator: FoodEstimating {
         )
         do {
             let response = try await session.respond(generating: PhotoMealEstimate.self) {
-                """
-                Identify each visible food in this meal photo. Return structured per-item estimates.
-                """
+                MealEstimateMapping.photoPrompt(note: note)
                 Attachment(cgImage)
             }
             try Task.checkCancellation()
@@ -228,7 +226,7 @@ actor AppleEstimator: FoodEstimating {
 /// Available only through explicit UI test launch arguments, never the normal app flow.
 struct UnavailableEstimator: FoodEstimating {
     func availability() async -> AnalysisAvailabilityState { .appleIntelligenceNotEnabled }
-    func analyze(_ image: Data) async throws -> [FoodItem] {
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] {
         throw EstimateError.unavailable(AnalysisAvailabilityState.appleIntelligenceNotEnabled.explanation)
     }
     func estimate(name: String, preparation: String) async throws -> FoodItem {
@@ -239,7 +237,7 @@ struct UnavailableEstimator: FoodEstimating {
 /// Available only through explicit UI test launch arguments, never the normal app flow.
 struct FixtureEstimator: FoodEstimating {
     func availability() async -> AnalysisAvailabilityState { .ready }
-    func analyze(_ image: Data) async throws -> [FoodItem] {
+    func analyze(_ image: Data, note: String) async throws -> [FoodItem] {
         [FoodItem(name: "Rice", grams: 150, kcalPer100g: 130, preparation: "Cooked; example data"),
          FoodItem(name: "Unidentified sauce", grams: nil, kcalPer100g: nil, preparation: "Unknown; example data")]
     }

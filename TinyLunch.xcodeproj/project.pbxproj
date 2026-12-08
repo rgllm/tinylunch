@@ -14,6 +14,7 @@
 		3CB2EC1F6BA4253E0C4F5F20 /* SavedMealEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B276291526CFB71F6962BF /* SavedMealEditingTests.swift */; };
 		428C3623DB7ABD45B69EB808 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99108ACA6791B99AB75F75D2 /* Design.swift */; };
 		44AE1198101C011B9B51C4E6 /* NutritionCatalog in Resources */ = {isa = PBXBuildFile; fileRef = 3718352D211DCB7A21A65899 /* NutritionCatalog */; };
+		61E9AB842AA4F700CFB7EE30 /* PhotoNoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4355328FE6935986B74C4EEA /* PhotoNoteTests.swift */; };
 		6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */; };
 		81B99EFF188BCC3A16C27735 /* NutritionCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */; };
 		8C37A116AA1E311B371635D6 /* TinyLunchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */; };
@@ -65,6 +66,7 @@
 		3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
 		3718352D211DCB7A21A65899 /* NutritionCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NutritionCatalog; path = TinyLunch/Resources/NutritionCatalog; sourceTree = SOURCE_ROOT; };
 		42D239C2FACA4D02A9F0C21C /* TinyLunch.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TinyLunch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		4355328FE6935986B74C4EEA /* PhotoNoteTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PhotoNoteTests.swift; sourceTree = "<group>"; };
 		55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyLunchUITests.swift; sourceTree = "<group>"; };
 		56E24760B588EEC1B33C12DD /* TinyLunchUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TinyLunchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EBEAD6E04AA36278BFAB289 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
@@ -92,6 +94,7 @@
 				3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */,
 				9CD7118649301ACD596EECDD /* MealDayTests.swift */,
 				13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */,
+				4355328FE6935986B74C4EEA /* PhotoNoteTests.swift */,
 				F8B276291526CFB71F6962BF /* SavedMealEditingTests.swift */,
 				650350A2620F6983B1CBE47E /* TinyLunchTests.swift */,
 			);
@@ -152,7 +155,7 @@
 			path = TinyLunchUITests;
 			sourceTree = "<group>";
 		};
-		"TEMP_52C2E700-FD53-470B-B9CD-12EE5DC125A3" /* Resources */ = {
+		"TEMP_D2C8C635-D272-45F1-BA71-18A16820373D" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -314,6 +317,7 @@
 				F81FF2FC42B7A8257CB064EA /* AppModelTests.swift in Sources */,
 				EEBDFC807F694BAD84269FEB /* MealDayTests.swift in Sources */,
 				81B99EFF188BCC3A16C27735 /* NutritionCatalogTests.swift in Sources */,
+				61E9AB842AA4F700CFB7EE30 /* PhotoNoteTests.swift in Sources */,
 				3CB2EC1F6BA4253E0C4F5F20 /* SavedMealEditingTests.swift in Sources */,
 				90C014E7BACD5D588D758EE6 /* TinyLunchTests.swift in Sources */,
 			);

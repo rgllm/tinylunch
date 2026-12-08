@@ -11,6 +11,10 @@ final class AppModel {
     var issue: PresentationIssue?
     var error: String? { issue?.message }
     var savedMeal: Meal?
+    /// Optional context for the photo ("cooked in olive oil"). Memory only; never saved.
+    var photoNote = ""
+    /// The note used for the current draft's analysis, shown on review. Memory only.
+    private(set) var draftNote: String?
     /// The saved meal the draft replaces on Save. Nil for a new meal.
     private(set) var mealBeingEdited: Meal?
     var isEditingSavedMeal: Bool { mealBeingEdited != nil && mealBeingEdited?.id == draft?.id }
@@ -65,6 +69,8 @@ final class AppModel {
         cancel()
         image = nil
         draft = nil
+        photoNote = ""
+        draftNote = nil
         mealBeingEdited = nil
         savedNotice = false
         savedMeal = nil
@@ -101,6 +107,7 @@ final class AppModel {
                 guard id == requestID, !Task.isCancelled else { return }
                 image = decoded
                 draft = nil
+                draftNote = nil
                 savedNotice = false
             } catch {
                 guard id == requestID, !Task.isCancelled else { return }
@@ -133,6 +140,7 @@ final class AppModel {
             captured.draw(in: CGRect(origin: .zero, size: size))
         }
         draft = nil
+        draftNote = nil
         savedNotice = false
     }
 
@@ -143,9 +151,10 @@ final class AppModel {
         issue = nil
         busy = true
         let id = requestID
+        let note = MealEstimateMapping.sanitizedNote(photoNote)
         operation = Task {
             do {
-                let recognized = try await estimator.analyze(data)
+                let recognized = try await estimator.analyze(data, note: note)
                 var items: [FoodItem] = []
                 for item in recognized {
                     try Task.checkCancellation()
@@ -156,6 +165,8 @@ final class AppModel {
                     issue = PresentationIssue(cause: .noFood, message: String(localized: "No food was identified. Try a clearer photo with the meal in view."))
                 } else {
                     image = nil
+                    photoNote = ""
+                    draftNote = note.isEmpty ? nil : note
                     draft = Meal(items: items, estimatorVersion: MealEstimateMapping.promptVersion)
                 }
             } catch is CancellationError {
@@ -237,6 +248,7 @@ final class AppModel {
                 meals = try await store.replace(meal)
             }
             draft = nil
+            draftNote = nil
             image = nil
             mealBeingEdited = nil
             savedWasEdit = original != nil
