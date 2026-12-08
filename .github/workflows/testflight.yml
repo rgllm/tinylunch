@@ -2,7 +2,7 @@ name: TestFlight
 
 # Not on pull requests: this uploads a build and needs Actions secrets.
 # workflow_dispatch stays for a token that can dispatch. Pushing a
-# testflight/* tag (for example testflight/1.0.0-30) starts the same job.
+# testflight/* tag (for example testflight/1.0.0-33) starts the same job.
 on:
   workflow_dispatch:
   push:
@@ -18,15 +18,13 @@ concurrency:
 
 jobs:
   upload:
-    name: Upload 1.0.0 (30)
+    name: Upload 1.0.0 (33)
     runs-on: xcode-27
     timeout-minutes: 90
     env:
       ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
       ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
       ASC_API_KEY_P8: ${{ secrets.ASC_API_KEY_P8 }}
-      DIST_CERT_P12: ${{ secrets.DIST_CERT_P12 }}
-      DIST_CERT_PASSWORD: ${{ secrets.DIST_CERT_PASSWORD }}
     steps:
       - name: Check out TinyLunch
         uses: actions/checkout@v4
@@ -80,30 +78,6 @@ jobs:
           fi
           printf '%s\n' "$sdk_text" | grep -q 'iphoneos27.0'
 
-      - name: Import distribution certificate when provided
-        run: |
-          set -euo pipefail
-          if [ -z "${DIST_CERT_P12:-}" ] || [ -z "${DIST_CERT_PASSWORD:-}" ]; then
-            echo "DIST_CERT_P12 is not set. Signing uses the App Store Connect API key (cloud signing)."
-            exit 0
-          fi
-          echo "Importing distribution certificate into a temporary keychain."
-          umask 077
-          keychain_path="$RUNNER_TEMP/tinylunch-signing.keychain-db"
-          keychain_password="$(openssl rand -base64 32)"
-          echo "::add-mask::$keychain_password"
-          p12_path="$RUNNER_TEMP/dist.p12"
-          printf '%s' "$DIST_CERT_P12" | base64 -D > "$p12_path"
-          security create-keychain -p "$keychain_password" "$keychain_path"
-          security set-keychain-settings -lut 21600 "$keychain_path"
-          security unlock-keychain -p "$keychain_password" "$keychain_path"
-          security import "$p12_path" -f pkcs12 -P "$DIST_CERT_PASSWORD" -A -t cert -k "$keychain_path"
-          security set-key-partition-list -S apple-tool:,apple:,codesign: -s -k "$keychain_password" "$keychain_path"
-          security list-keychains -d user -s "$keychain_path" login.keychain-db
-          security default-keychain -s "$keychain_path"
-          rm -f "$p12_path"
-          echo "Distribution certificate imported."
-
       - name: Write the App Store Connect API key
         run: |
           set -euo pipefail
@@ -130,7 +104,10 @@ jobs:
       - name: Archive TinyLunch for iPhone
         run: |
           set -euo pipefail
-          key_path="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          # Archive unsigned. A signed archive needs an Apple Development
+          # certificate, and each fresh runner would create one until the
+          # account hits Apple's certificate limit. The export step signs
+          # with the cloud-managed Apple Distribution certificate.
           xcodebuild \
             -project TinyLunch.xcodeproj \
             -scheme TinyLunch \
@@ -138,19 +115,27 @@ jobs:
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/TinyLunch.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$key_path" \
-            -authenticationKeyID "$ASC_KEY_ID" \
-            -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
-            CODE_SIGN_STYLE=Automatic \
-            DEVELOPMENT_TEAM=F86KMMECSR \
+            CODE_SIGNING_ALLOWED=NO \
             TARGETED_DEVICE_FAMILY=1 \
             SUPPORTS_MACCATALYST=NO \
             SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD=NO \
             SUPPORTS_XR_DESIGNED_FOR_IPHONE_IPAD=NO \
             archive
 
-      - name: Check the archive is iPhone-only 1.0.0 (30)
+      - name: Ad-hoc sign the archive with its entitlements
+        run: |
+          set -euo pipefail
+          # Export takes entitlements from the archived signature, so an
+          # unsigned archive would ship without HealthKit. Ad-hoc signing
+          # needs no certificate; export re-signs for distribution.
+          app="$RUNNER_TEMP/TinyLunch.xcarchive/Products/Applications/TinyLunch.app"
+          for appex in "$app"/PlugIns/*.appex; do
+            codesign --force --sign - "$appex"
+          done
+          codesign --force --sign - --entitlements TinyLunch/TinyLunch.entitlements "$app"
+          codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.healthkit
+
+      - name: Check the archive is iPhone-only 1.0.0 (33)
         run: |
           set -euo pipefail
           plist="$RUNNER_TEMP/TinyLunch.xcarchive/Products/Applications/TinyLunch.app/Info.plist"
@@ -163,7 +148,7 @@ jobs:
           echo "DTSDKName=$sdk"
           echo "DTPlatformName=$platform"
           test "$short" = "1.0.0"
-          test "$build" = "30"
+          test "$build" = "33"
           test "$sdk" = "iphoneos27.0"
           test "$platform" = "iphoneos"
           if /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily:0' "$plist" >/dev/null 2>&1; then
@@ -198,8 +183,4 @@ jobs:
           set -euo pipefail
           if [ -n "${ASC_KEY_ID:-}" ]; then
             rm -f "$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
-          fi
-          rm -f "$RUNNER_TEMP/dist.p12"
-          if [ -f "$RUNNER_TEMP/tinylunch-signing.keychain-db" ]; then
-            security delete-keychain "$RUNNER_TEMP/tinylunch-signing.keychain-db" || true
           fi
