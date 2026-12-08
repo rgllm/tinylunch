@@ -11,6 +11,11 @@ final class AppModel {
     var issue: PresentationIssue?
     var error: String? { issue?.message }
     var savedMeal: Meal?
+    /// The saved meal the draft replaces on Save. Nil for a new meal.
+    private(set) var mealBeingEdited: Meal?
+    var isEditingSavedMeal: Bool { mealBeingEdited != nil && mealBeingEdited?.id == draft?.id }
+    /// Whether the last successful save replaced an existing meal.
+    private(set) var savedWasEdit = false
     var busy = false
     var saving = false
     var importing = false
@@ -60,9 +65,28 @@ final class AppModel {
         cancel()
         image = nil
         draft = nil
+        mealBeingEdited = nil
         savedNotice = false
         savedMeal = nil
         issue = nil
+    }
+
+    /// Starts a new unsaved meal with the same items. Does not use the model.
+    func logAgain(_ meal: Meal) {
+        reset()
+        let items = meal.items.map { item in
+            var copy = item
+            copy.id = UUID()
+            return copy
+        }
+        draft = Meal(items: items, estimatorVersion: meal.estimatorVersion)
+    }
+
+    /// Opens a saved meal as the draft. Save replaces it in place, keeping its ID and date.
+    func edit(_ meal: Meal) {
+        reset()
+        mealBeingEdited = meal
+        draft = meal
     }
 
     func importPhoto(_ item: PhotosPickerItem) {
@@ -203,12 +227,19 @@ final class AppModel {
         issue = nil
         saving = true
         defer { saving = false }
-        meal.savedAt = Date()
-        meal.savedTimeZone = TimeZone.current.identifier
+        let original = isEditingSavedMeal ? mealBeingEdited : nil
+        meal.savedAt = original?.savedAt ?? Date()
+        meal.savedTimeZone = original.map(\.savedTimeZone) ?? TimeZone.current.identifier
         do {
-            meals = try await store.save(meal)
+            if original == nil {
+                meals = try await store.save(meal)
+            } else {
+                meals = try await store.replace(meal)
+            }
             draft = nil
             image = nil
+            mealBeingEdited = nil
+            savedWasEdit = original != nil
             savedMeal = meals.first(where: { $0.id == meal.id }) ?? meal
             savedNotice = true
         } catch { self.issue = PresentationIssue(cause: .save, message: String(localized: "The meal could not be saved. Your draft is still here. Please retry."), recovery: .save) }
@@ -222,6 +253,7 @@ final class AppModel {
         do {
             meals = try await store.delete(meal.id)
             if savedMeal?.id == meal.id { savedMeal = nil; savedNotice = false }
+            if mealBeingEdited?.id == meal.id { draft = nil; mealBeingEdited = nil }
         }
         catch { self.issue = PresentationIssue(cause: .delete, message: String(localized: "The meal could not be deleted. It is still in History."), recovery: .delete(meal)) }
     }

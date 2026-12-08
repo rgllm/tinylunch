@@ -119,6 +119,16 @@ actor MealStore {
         return meals
     }
 
+    /// Replaces a saved meal with the same ID. Fails when the meal is no longer stored.
+    func replace(_ meal: Meal) throws -> [Meal] {
+        var meals = try load()
+        guard let index = meals.firstIndex(where: { $0.id == meal.id }) else { throw StoreError.missingMeal }
+        meals[index] = meal
+        meals.sort { $0.savedAt > $1.savedAt }
+        try write(meals)
+        return meals
+    }
+
     func delete(_ id: UUID) throws -> [Meal] {
         let meals = try load().filter { $0.id != id }
         try write(meals)
@@ -135,7 +145,7 @@ actor MealStore {
         try JSONEncoder().encode(Archive(meals: meals)).write(to: file, options: [.atomic, .completeFileProtection])
     }
 
-    enum StoreError: Error { case unsupportedVersion }
+    enum StoreError: Error { case unsupportedVersion, missingMeal }
 }
 
 extension FoodItem {

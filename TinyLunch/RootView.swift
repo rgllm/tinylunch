@@ -135,7 +135,7 @@ struct CaptureView: View {
                     }
                 }
             }
-            .confirmationDialog("Discard this unsaved meal?", isPresented: $discard, titleVisibility: .visible) {
+            .confirmationDialog(model.isEditingSavedMeal ? "Discard these changes?" : "Discard this unsaved meal?", isPresented: $discard, titleVisibility: .visible) {
                 Button("Discard", role: .destructive) { model.reset() }
             }
             .confirmationDialog("Delete this meal?", isPresented: Binding(get: { pendingSavedDelete != nil }, set: { if !$0 { pendingSavedDelete = nil } }), titleVisibility: .visible) {
@@ -352,7 +352,7 @@ struct CaptureView: View {
                 }
             } else if model.savedNotice, let saved = model.savedMeal {
                 VStack(alignment: .leading, spacing: 12) {
-                    Label("Meal saved", systemImage: "checkmark.circle.fill")
+                    Label(model.savedWasEdit ? "Changes saved" : "Meal saved", systemImage: "checkmark.circle.fill")
                         .font(.title2.weight(.semibold))
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($savedFocused)
@@ -366,7 +366,10 @@ struct CaptureView: View {
                     if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
                     Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
                     NavigationLink {
-                        SavedMealView(meal: saved) { pendingSavedDelete = saved }
+                        SavedMealView(meal: saved, hasUnsavedMeal: false,
+                                      logAgain: { model.logAgain(saved) },
+                                      edit: { model.edit(saved) },
+                                      delete: { pendingSavedDelete = saved })
                     } label: {
                         AccessibleActionLabel(title: "View saved meal", systemImage: "list.bullet.rectangle")
                     }
@@ -469,12 +472,12 @@ struct CaptureView: View {
     private func review(_ meal: Meal) -> some View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Let’s take a look.")
+                Text(model.isEditingSavedMeal ? "Edit saved meal" : "Let’s take a look.")
                     .font(.system(.largeTitle, design: .rounded, weight: .bold))
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($reviewHeadingFocused)
-                Text("A starting point, with room to adjust.")
+                Text(model.isEditingSavedMeal ? "Saving replaces the meal and keeps its date." : "A starting point, with room to adjust.")
                     .foregroundStyle(TinyLunchStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -573,7 +576,7 @@ struct CaptureView: View {
                     if model.saving {
                         ProgressView().tint(.white).accessibilityHidden(true)
                     }
-                    Text(model.saving ? "Saving…" : "Save meal")
+                    Text(model.saving ? "Saving…" : model.isEditingSavedMeal ? "Save changes" : "Save meal")
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .center : .leading)
                         .fixedSize(horizontal: false, vertical: true)
                         .frame(maxWidth: .infinity, alignment: typeSize.isAccessibilitySize ? .center : .leading)
@@ -584,7 +587,7 @@ struct CaptureView: View {
             }.buttonStyle(PrimaryAction())
                 .disabled(model.busy || model.saving || meal.items.isEmpty || !model.historyLoaded)
                 .accessibilityIdentifier("saveMeal")
-                .accessibilityLabel(model.saving ? "Saving meal" : "Save meal")
+                .accessibilityLabel(model.saving ? "Saving meal" : model.isEditingSavedMeal ? "Save changes" : "Save meal")
                 .accessibilityHint("Saves meal details on this iPhone. The photo is not saved.")
             Text("Only the details. Never the photo.")
                 .font(.caption).foregroundStyle(TinyLunchStyle.ink)

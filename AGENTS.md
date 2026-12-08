@@ -20,7 +20,7 @@ Address the project owner as Rogério. Treat him as an experienced collaborator.
 - Accept the newer minimum iOS version required for Apple's on-device image model, verified against the actual SDK and device.
 - English-only interface for the initial release.
 - Save meal data locally only when the user taps Save. Do not save photos.
-- History groups saved meals by the local day they were saved, with a known-items total per day ("At least" when any meal that day is incomplete). Saved meals can be viewed and deleted, but not edited.
+- History groups saved meals by the local day they were saved, with a known-items total per day ("At least" when any meal that day is incomplete). Saved meals can be viewed, edited in place (same ID and date), logged again as a new meal, or deleted. Neither edit nor log again calls the model unless the person corrects a food.
 - Allow saving partial estimates and preserve an "Incomplete estimate" label in history.
 - Keep history accessible when the model is unavailable, with new analysis disabled and an explanation and retry action.
 
@@ -124,11 +124,11 @@ This is deferred work. Do not block the initial model-based implementation on da
 
 ## Saved meal history
 
-- Provide saved meals grouped by local day with a daily total, and a read-only detail with the item breakdown. Do not add targets or tracking dashboards.
+- Provide saved meals grouped by local day with a daily total, and a detail with the item breakdown plus Log again, Edit and Delete. Do not add targets or tracking dashboards.
 - Persist a stable meal ID, save timestamp and time zone, foods, portions, preparation assumptions, energy estimate basis, item calories, subtotal or total, and completeness. Record schema and estimator/prompt versions for reproducibility.
 - Save model-derived values as a snapshot. Opening history must not invoke the model or change past estimates.
 - Save only when the user taps Save. Do not autosave analyses, corrections, retakes, or abandoned drafts. Disable duplicate submission while saving and acknowledge success only after persistence succeeds.
-- Allow food and portion changes in the unsaved draft. Saved records cannot be edited; they can only be viewed or deleted.
+- Allow food and portion changes in the unsaved draft. Editing a saved meal reopens it as a draft; Save replaces the record, and abandoning the edit leaves it unchanged.
 - Preserve unknown items and the "Incomplete estimate" label in saved partial results.
 - Store data only, without photos, thumbnails, image references, photo-library identifiers, or model transcripts. Release the source image after analysis; further corrections use the structured draft and text. A new visual analysis requires a new capture or selection.
 - Retain saved meals until the user deletes them or removes the app. As a working default, exclude the store from backups to honor device-only storage and explain that history will not restore onto a new device.

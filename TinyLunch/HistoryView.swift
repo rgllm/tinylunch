@@ -61,7 +61,12 @@ struct HistoryView: View {
     }
 
     private func mealRow(_ meal: Meal) -> some View {
-        NavigationLink { SavedMealView(meal: meal) { pendingDelete = meal } } label: {
+        NavigationLink {
+            SavedMealView(meal: meal, hasUnsavedMeal: model.draft != nil || model.image != nil,
+                          logAgain: { model.logAgain(meal); startMeal() },
+                          edit: { model.edit(meal); startMeal() },
+                          delete: { pendingDelete = meal })
+        } label: {
             HStack(alignment: .top, spacing: 14) {
                 if !typeSize.isAccessibilitySize {
                     FoodBadge(name: meal.items.first?.name ?? "", size: 52)
@@ -183,8 +188,14 @@ struct HistoryView: View {
 }
 
 struct SavedMealView: View {
+    enum Action { case logAgain, edit }
     let meal: Meal
+    var hasUnsavedMeal: Bool
+    var logAgain: () -> Void
+    var edit: () -> Void
     var delete: () -> Void
+    @State private var pendingAction: Action?
+    @Environment(\.dismiss) private var dismiss
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
@@ -205,13 +216,25 @@ struct SavedMealView: View {
                         FoodRow(item: item)
                             .accessibilityElement(children: .combine)
                             .accessibilityLabel(item.accessibilityDescription)
-                            .accessibilityHint("Saved food. This record cannot be edited.")
+                            .accessibilityHint("Saved food. Choose Edit meal to change it.")
                             .accessibilityIdentifier("savedFood-\(item.name)")
                         if item.id != meal.items.last?.id { Divider() }
                     }
                 }.tinyLunchCard()
-                IconLabel(title: "Saved as estimated. Your original details stay unchanged.", systemImage: "lock")
+                IconLabel(title: "Saved as estimated. It changes only when you edit it.", systemImage: "lock")
                     .font(.footnote).foregroundStyle(TinyLunchStyle.ink)
+                Button { request(.logAgain) } label: {
+                    AccessibleActionLabel(title: "Log again", systemImage: "arrow.clockwise")
+                }
+                .buttonStyle(PrimaryAction())
+                .accessibilityIdentifier("logMealAgain")
+                .accessibilityHint("Starts a new meal with these foods and portions. It is saved only when you tap Save.")
+                Button { request(.edit) } label: {
+                    AccessibleActionLabel(title: "Edit meal", systemImage: "pencil")
+                }
+                .buttonStyle(PrimaryAction(prominent: false))
+                .accessibilityIdentifier("editSavedMeal")
+                .accessibilityHint("Opens this meal for changes. Saving replaces it and keeps its date.")
                 Button(role: .destructive) { delete() } label: {
                     AccessibleActionLabel(title: "Delete meal", systemImage: "trash")
                         .frame(maxWidth: .infinity, minHeight: 44)
@@ -224,6 +247,26 @@ struct SavedMealView: View {
         }
         .background(TinyLunchStyle.paper)
         .navigationTitle("Saved meal").navigationBarTitleDisplayMode(.inline)
+        .confirmationDialog("Replace your unsaved meal?", isPresented: Binding(get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }), titleVisibility: .visible) {
+            Button("Replace unsaved meal", role: .destructive) {
+                if let pendingAction { perform(pendingAction) }
+            }
+        } message: {
+            Text("The meal you haven’t saved yet will be discarded.")
+        }
+    }
+
+    private func request(_ action: Action) {
+        if hasUnsavedMeal { pendingAction = action } else { perform(action) }
+    }
+
+    private func perform(_ action: Action) {
+        pendingAction = nil
+        dismiss()
+        switch action {
+        case .logAgain: logAgain()
+        case .edit: edit()
+        }
     }
 }
 
