@@ -40,6 +40,7 @@ struct WelcomeSheet: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .background(TinyLunchStyle.paper)
+            .accessibilityIdentifier("welcomeSheet")
             .safeAreaInset(edge: .bottom) {
                 Button { dismiss() } label: {
                     Text(availability.allowsPhotoAnalysis ? "Get started" : "Continue")

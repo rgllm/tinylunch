@@ -329,7 +329,7 @@ struct TodayCard: View {
     private var accessibilityText: String {
         guard let day else { return String(localized: "Today, nothing saved yet") }
         var parts = [String(localized: "Today"), day.spokenEnergy,
-                     String(localized: "^[\(day.meals.count) meal](inflect: true) saved")]
+                     String(AttributedString(localized: "^[\(day.meals.count) meal](inflect: true) saved").characters)]
         if day.isIncomplete { parts.append(String(localized: "Incomplete estimate")) }
         return parts.joined(separator: ", ")
     }
