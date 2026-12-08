@@ -47,9 +47,12 @@ final class PhotoNoteTests: XCTestCase {
         XCTAssertEqual(model.draftNote, "with butter")
         XCTAssertEqual(model.photoNote, "")
         XCTAssertEqual(model.draft?.estimatorVersion, "apple-on-device-image-v3")
+        XCTAssertNil(model.image)
+        XCTAssertNotNil(model.draftPhoto, "Review keeps the analysed photo in memory")
 
         await model.save()
         XCTAssertNil(model.draftNote)
+        XCTAssertNil(model.draftPhoto, "Saving releases the photo")
         let archive = try String(contentsOf: directory.appendingPathComponent("meals.json"), encoding: .utf8)
         XCTAssertFalse(archive.contains("with butter"))
     }

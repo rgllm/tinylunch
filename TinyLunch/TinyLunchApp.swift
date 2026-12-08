@@ -27,6 +27,7 @@ struct TinyLunchApp: App {
         let model = AppModel(estimator: estimator, store: MealStore(directory: directory))
         #if DEBUG
         if ProcessInfo.processInfo.arguments.contains("--example-meal") { model.loadExample() }
+        if ProcessInfo.processInfo.arguments.contains("--example-photo") { model.loadExamplePhoto() }
         if ProcessInfo.processInfo.arguments.contains("--marketing-review") { model.loadMarketingDraft() }
         #endif
         _model = State(initialValue: model)

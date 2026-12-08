@@ -15,6 +15,8 @@ final class AppModel {
     var photoNote = ""
     /// The note used for the current draft's analysis, shown on review. Memory only.
     private(set) var draftNote: String?
+    /// The analysed photo, shown on review while the draft is open. Memory only; released on save or discard.
+    private(set) var draftPhoto: UIImage?
     /// The saved meal the draft replaces on Save. Nil for a new meal.
     private(set) var mealBeingEdited: Meal?
     var isEditingSavedMeal: Bool { mealBeingEdited != nil && mealBeingEdited?.id == draft?.id }
@@ -71,6 +73,7 @@ final class AppModel {
         draft = nil
         photoNote = ""
         draftNote = nil
+        draftPhoto = nil
         mealBeingEdited = nil
         savedNotice = false
         savedMeal = nil
@@ -108,6 +111,7 @@ final class AppModel {
                 image = decoded
                 draft = nil
                 draftNote = nil
+                draftPhoto = nil
                 savedNotice = false
             } catch {
                 guard id == requestID, !Task.isCancelled else { return }
@@ -141,6 +145,7 @@ final class AppModel {
         }
         draft = nil
         draftNote = nil
+        draftPhoto = nil
         savedNotice = false
     }
 
@@ -164,6 +169,7 @@ final class AppModel {
                 if items.isEmpty {
                     issue = PresentationIssue(cause: .noFood, message: String(localized: "No food was identified. Try a clearer photo with the meal in view."))
                 } else {
+                    draftPhoto = image
                     image = nil
                     photoNote = ""
                     draftNote = note.isEmpty ? nil : note
@@ -249,6 +255,7 @@ final class AppModel {
             }
             draft = nil
             draftNote = nil
+            draftPhoto = nil
             image = nil
             mealBeingEdited = nil
             savedWasEdit = original != nil
@@ -286,6 +293,19 @@ final class AppModel {
     func loadExample() {
         draft = Meal(items: [FoodItem(name: "Rice", grams: 150, kcalPer100g: 130, preparation: "Cooked; example data", alternativeNames: ["Couscous", "Orzo"]),
                              FoodItem(name: "Unidentified sauce", grams: nil, kcalPer100g: nil, preparation: "Unknown; example data")], estimatorVersion: "ui-test-fixture")
+    }
+
+    /// A drawn plate standing in for an analysed photo, so review can be checked without inference.
+    func loadExamplePhoto() {
+        let size = CGSize(width: 1200, height: 900)
+        draftPhoto = UIGraphicsImageRenderer(size: size).image { context in
+            UIColor(red: 0.86, green: 0.78, blue: 0.66, alpha: 1).setFill()
+            context.fill(CGRect(origin: .zero, size: size))
+            UIColor.white.setFill()
+            context.cgContext.fillEllipse(in: CGRect(x: 250, y: 100, width: 700, height: 700))
+            let glyph = NSAttributedString(string: "🍛", attributes: [.font: UIFont.systemFont(ofSize: 360)])
+            glyph.draw(at: CGPoint(x: 400, y: 230))
+        }
     }
 
     func loadMarketingDraft() {

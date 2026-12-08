@@ -86,6 +86,9 @@ struct CaptureView: View {
     @State private var toast = false
     @State private var suppressEstimateAnnouncement = false
     @State private var imageAtImportStart: UIImage?
+    /// The food a photo chip points to, highlighted briefly after scrolling to it.
+    @State private var chipTarget: UUID?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var focusedFood: UUID?
@@ -117,8 +120,17 @@ struct CaptureView: View {
                                 .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
                         }
                     } else {
-                        ScrollView { homeColumn(.regular) }
-                            .clearsFloatingTabBar()
+                        ScrollViewReader { proxy in
+                            ScrollView { homeColumn(.regular) }
+                                .clearsFloatingTabBar()
+                                .onChange(of: chipTarget) { _, id in
+                                    guard let id else { return }
+                                    // Rows use their own ID space: the chips share the food IDs.
+                                    withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.3)) {
+                                        proxy.scrollTo(Self.rowScrollID(id), anchor: .center)
+                                    }
+                                }
+                        }
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -271,6 +283,19 @@ struct CaptureView: View {
         editorReturnID = item.id
         editorWasNewFood = item.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         editing = item
+    }
+
+    private static func rowScrollID(_ id: UUID) -> String { "foodRow-\(id.uuidString)" }
+
+    private func selectFoodFromChip(_ id: UUID) {
+        chipTarget = id
+        Task { @MainActor in
+            focusedFood = id
+            try? await Task.sleep(for: .seconds(1.5))
+            if chipTarget == id {
+                withAnimation(reduceMotion ? nil : .easeOut(duration: 0.3)) { chipTarget = nil }
+            }
+        }
     }
 
     private func remove(_ item: FoodItem) {
@@ -497,6 +522,9 @@ struct CaptureView: View {
                     .foregroundStyle(TinyLunchStyle.ink)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            if let photo = model.draftPhoto {
+                ReviewPhotoCard(image: photo, items: meal.items, select: selectFoodFromChip)
+            }
             if let note = model.draftNote {
                 IconLabel(title: "Estimated with your note: “\(note)”. The note isn’t saved.", systemImage: "text.bubble")
                     .font(.subheadline)
@@ -561,6 +589,16 @@ struct CaptureView: View {
                         .accessibilityHint("Correct or remove this food.")
                         .accessibilityIdentifier("foodOptions-\(item.name)")
                     }.padding(.vertical, 16).disabled(model.busy || model.saving)
+                        .overlay {
+                            // An outline: food rows draw an opaque card behind their text.
+                            RoundedRectangle(cornerRadius: 14)
+                                .strokeBorder(TinyLunchStyle.accent, lineWidth: 2)
+                                .padding(.horizontal, -10)
+                                .opacity(chipTarget == item.id ? 1 : 0)
+                                .allowsHitTesting(false)
+                                .accessibilityHidden(true)
+                        }
+                        .id(Self.rowScrollID(item.id))
                     if item.id != meal.items.last?.id { Divider() }
                 }
                 if meal.items.isEmpty {

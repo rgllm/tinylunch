@@ -185,6 +185,28 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
     }
 
+    @MainActor func testPhotoChipFocusesItsFoodRow() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal", "--example-photo"]
+        app.launch()
+        XCTAssertTrue(app.images["reviewPhoto"].waitForExistence(timeout: 10))
+        let chip = app.buttons["foodChip-Unidentified sauce"]
+        XCTAssertTrue(chip.exists)
+        XCTAssertTrue(app.buttons["foodChip-Rice"].exists)
+        let row = app.buttons["editFood-Unidentified sauce"]
+        chip.tap()
+        let deadline = Date().addingTimeInterval(3)
+        while !row.isHittable && Date() < deadline { RunLoop.current.run(until: Date().addingTimeInterval(0.1)) }
+        XCTAssertTrue(row.isHittable)
+
+        app.buttons["foodOptions-Rice"].tap()
+        app.buttons["Remove food"].tap()
+        XCTAssertTrue(app.buttons["foodChip-Rice"].waitForNonExistence(timeout: 5))
+
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.images["reviewPhoto"].waitForNonExistence(timeout: 5))
+    }
+
     @MainActor func testNormalBuildDoesNotShowFixtureMeal() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--reset-history"]

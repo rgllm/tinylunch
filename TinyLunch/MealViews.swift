@@ -511,3 +511,63 @@ enum PortionInput: Equatable {
         }
     }
 }
+
+/// The analysed photo on review, with one glass chip per food in list order.
+/// Chips are not anchored to the plate: the model returns no positions.
+struct ReviewPhotoCard: View {
+    let image: UIImage
+    let items: [FoodItem]
+    var select: (UUID) -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+
+    var body: some View {
+        Image(uiImage: image)
+            .resizable()
+            .scaledToFill()
+            .frame(maxWidth: .infinity)
+            .frame(height: typeSize.isAccessibilitySize ? 160 : 230)
+            .clipShape(RoundedRectangle(cornerRadius: 28))
+            .accessibilityLabel("Your meal photo")
+            .accessibilityHint("Shown while you review. It isn’t saved.")
+            .accessibilityAddTraits(.isImage)
+            .accessibilityIdentifier("reviewPhoto")
+            .overlay(alignment: .bottomLeading) {
+                // At accessibility sizes chips would cover the photo; the list below has the same foods.
+                if !typeSize.isAccessibilitySize && !items.isEmpty { chips }
+            }
+    }
+
+    private var chips: some View {
+        ScrollView(.horizontal) {
+            GlassEffectContainer(spacing: 8) {
+                HStack(spacing: 8) {
+                    ForEach(items) { item in
+                        Button { select(item.id) } label: {
+                            HStack(spacing: 6) {
+                                Text(item.name.isEmpty ? String(localized: "New food") : item.name)
+                                if let calories = item.calories {
+                                    Text("\(calories.formatted(.number.precision(.fractionLength(0)))) kcal")
+                                        .monospacedDigit()
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .font(.footnote.weight(.semibold))
+                            .fixedSize()
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 36)
+                            .glassEffect(.regular, in: Capsule())
+                            .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("foodChip-\(item.name)")
+                    }
+                }
+                .padding(12)
+            }
+        }
+        .scrollIndicators(.hidden)
+        // The food list already reads every item; chips would repeat it for VoiceOver.
+        .accessibilityHidden(voiceOver)
+    }
+}
