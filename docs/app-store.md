@@ -13,7 +13,7 @@ Listing preparation was performed in App Store Connect on 20 September 2026. Scr
 | Primary language | English (US) |
 | Category | Food & Drink |
 | Secondary category | Health & Fitness (optional) |
-| Version | 1.0.0 |
+| Version | 1.1.0 |
 | Copyright | 2026 Rogério Moreira |
 
 ## Promotional text
@@ -107,7 +107,7 @@ These cannot be done from the repo:
 1. App record exists: TinyLunch, Apple ID `6811014228`, bundle `com.rgllm.tinylunch`.
 2. Privacy and support are live at https://tinylunch.engino.pt/privacy. App Privacy publication requires the publisher agreement.
 3. Four 6.9-inch screenshots are uploaded in home, review, history, dark-mode order.
-4. Upload a build by pushing a `testflight/1.0.0-<build>` tag; build 33 (`testflight/1.0.0-33`, 8 December 2026) is the latest upload; CI archives unsigned, ad-hoc signs it with the app entitlements so HealthKit survives export, then cloud-signs on upload. That runs `.github/workflows/testflight.yml` on `xcode-27` (`workflow_dispatch` is also defined). It selects the release Xcode 27.0 SDK, not the beta toolchains on that image, and targets iPhone only. Existing build 23 was uploaded on 12 September using a beta SDK and declares iPhone and iPad support. Apple rejected it during Add for Review validation. Build 24 was a local iPhone-only archive with Xcode 27.0 (27A266a) and was not the store upload.
+4. Upload a build by pushing a `testflight/<version>-<build>` tag; 1.1.0 build 33 (`testflight/1.1.0-33`, 8 December 2026) is the latest upload, after 1.0.0 was approved; CI archives unsigned, ad-hoc signs it with the app entitlements so HealthKit survives export, then cloud-signs on upload. That runs `.github/workflows/testflight.yml` on `xcode-27` (`workflow_dispatch` is also defined). It selects the release Xcode 27.0 SDK, not the beta toolchains on that image, and targets iPhone only. Existing build 23 was uploaded on 12 September using a beta SDK and declares iPhone and iPad support. Apple rejected it during Add for Review validation. Build 24 was a local iPhone-only archive with Xcode 27.0 (27A266a) and was not the store upload.
 5. Fill all App Review contact fields together, including the phone number supplied by the publisher. The contact fields were not persisted while the phone number was absent.
 6. Publish the Data Not Collected privacy answers after the publisher accepts Apple's declaration.
 7. Re-run Add for Review validation after replacing the build. Leave the final Submit for Review action to Rogério.

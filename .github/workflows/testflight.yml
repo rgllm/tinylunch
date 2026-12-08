@@ -2,7 +2,7 @@ name: TestFlight
 
 # Not on pull requests: this uploads a build and needs Actions secrets.
 # workflow_dispatch stays for a token that can dispatch. Pushing a
-# testflight/* tag (for example testflight/1.0.0-33) starts the same job.
+# testflight/* tag (for example testflight/1.1.0-33) starts the same job.
 on:
   workflow_dispatch:
   push:
@@ -18,7 +18,7 @@ concurrency:
 
 jobs:
   upload:
-    name: Upload 1.0.0 (33)
+    name: Upload 1.1.0 (33)
     runs-on: xcode-27
     timeout-minutes: 90
     env:
@@ -135,7 +135,7 @@ jobs:
           codesign --force --sign - --entitlements TinyLunch/TinyLunch.entitlements "$app"
           codesign -d --entitlements - "$app" 2>/dev/null | grep -q com.apple.developer.healthkit
 
-      - name: Check the archive is iPhone-only 1.0.0 (33)
+      - name: Check the archive is iPhone-only 1.1.0 (33)
         run: |
           set -euo pipefail
           plist="$RUNNER_TEMP/TinyLunch.xcarchive/Products/Applications/TinyLunch.app/Info.plist"
@@ -147,7 +147,7 @@ jobs:
           echo "CFBundleVersion=$build"
           echo "DTSDKName=$sdk"
           echo "DTPlatformName=$platform"
-          test "$short" = "1.0.0"
+          test "$short" = "1.1.0"
           test "$build" = "33"
           test "$sdk" = "iphoneos27.0"
           test "$platform" = "iphoneos"
