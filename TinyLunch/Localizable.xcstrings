@@ -247,12 +247,6 @@
     "%lld items" : {
 
     },
-    "🌿" : {
-
-    },
-    "🍅" : {
-
-    },
     "🍞" : {
 
     },
@@ -424,9 +418,6 @@
     "Meal saved" : {
 
     },
-    "New meal" : {
-
-    },
     "No saved meals" : {
 
     },
@@ -536,9 +527,6 @@
 
     },
     "Tap a food to correct it. Portions are suggestions until you confirm them." : {
-
-    },
-    "Tap to change the food on the plate." : {
 
     },
     "The chef’s table" : {
@@ -784,16 +772,6 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Check your photo"
-          }
-        }
-      }
-    },
-    "Estimate your meal" : {
-      "localizations" : {
-        "en" : {
-          "stringUnit" : {
-            "state" : "translated",
-            "value" : "Estimate your meal"
           }
         }
       }
@@ -1304,6 +1282,116 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Photo analysis is unavailable on this iPhone. You can still view and delete saved meals in History."
+          }
+        }
+      }
+    },
+    "What’s on your plate?" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "What’s on your plate?"
+          }
+        }
+      }
+    },
+    "kcal last plate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal last plate"
+          }
+        }
+      }
+    },
+    "kcal known foods" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "kcal known foods"
+          }
+        }
+      }
+    },
+    "foods, estimate" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "foods, estimate"
+          }
+        }
+      }
+    },
+    "foods, incomplete" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "foods, incomplete"
+          }
+        }
+      }
+    },
+    "Last saved meal: %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Last saved meal: %@"
+          }
+        }
+      }
+    },
+    "%@, not estimated" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, not estimated"
+          }
+        }
+      }
+    },
+    "%@, %@ kilocalories" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%@, %@ kilocalories"
+          }
+        }
+      }
+    },
+    "+%lld more" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "+%lld more"
+          }
+        }
+      }
+    },
+    "%lld more foods" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld more foods"
+          }
+        }
+      }
+    },
+    "Snap" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Snap"
           }
         }
       }

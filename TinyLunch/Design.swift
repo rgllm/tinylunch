@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import CoreText
 
 /// Shared colors follow appearance; the interface still uses native navigation and controls.
 
@@ -15,14 +16,18 @@ enum TinyLunchStyle {
         : UIColor(red: 0.975, green: 0.961, blue: 0.935, alpha: 1) })
     static let card = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.13, green: 0.14, blue: 0.12, alpha: 1) : .white })
-    static let accent = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
-        ? UIColor(red: 1, green: 0.68, blue: 0.48, alpha: 1)
-        : UIColor(red: 0.45, green: 0.16, blue: 0.06, alpha: 1) })
     /// Body and caption copy. Dark enough for small text on paper, cards, and the soft fill.
     static let ink = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.93, green: 0.90, blue: 0.85, alpha: 1)
         : UIColor(red: 0.24, green: 0.16, blue: 0.11, alpha: 1) })
-    static let button = Color(red: 0.65, green: 0.24, blue: 0.11)
+    /// The app icon's rust, lighter in dark mode. The app tint, primary buttons, the plate, and display type.
+    static let brand = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 1, green: 0.68, blue: 0.48, alpha: 1)
+        : UIColor(red: 0.65, green: 0.24, blue: 0.11, alpha: 1) })
+    /// Text and icons on `brand`.
+    static let onBrand = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
+        ? UIColor(red: 0.08, green: 0.085, blue: 0.075, alpha: 1)
+        : UIColor(red: 1, green: 0.992, blue: 0.973, alpha: 1) })
     static let soft = Color(uiColor: UIColor { $0.userInterfaceStyle == .dark
         ? UIColor(red: 0.21, green: 0.17, blue: 0.12, alpha: 1)
         : UIColor(red: 0.95, green: 0.90, blue: 0.82, alpha: 1) })
@@ -37,6 +42,11 @@ struct TinyLunchCard: ViewModifier {
 
 extension View {
     func tinyLunchCard() -> some View { modifier(TinyLunchCard()) }
+
+    /// Bricolage display type for screen titles (brand) and section titles (ink).
+    func display(_ size: CGFloat = 34, relativeTo style: Font.TextStyle = .largeTitle, color: Color = TinyLunchStyle.brand) -> some View {
+        font(TinyLunchFont.display(size, relativeTo: style)).foregroundStyle(color)
+    }
 
     /// Paper that runs under the floating tab bar. The closure form keeps the
     /// layout in the safe area; a ShapeStyle background would not.
@@ -59,8 +69,8 @@ struct PrimaryAction: ButtonStyle {
         configuration.label.font(.headline)
             .multilineTextAlignment(.center)
             .frame(maxWidth: .infinity, minHeight: 26).padding(.vertical, 16).padding(.horizontal, 20)
-            .foregroundStyle(enabled && prominent ? .white : TinyLunchStyle.ink)
-            .background(enabled && prominent ? TinyLunchStyle.button : TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 22))
+            .foregroundStyle(enabled && prominent ? TinyLunchStyle.onBrand : configuration.role == .destructive ? Color.red : TinyLunchStyle.ink)
+            .background(enabled && prominent ? TinyLunchStyle.brand : TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 29))
             .scaleEffect(configuration.isPressed && !reduceMotion ? 0.98 : 1)
             .animation(reduceMotion ? nil : .easeOut(duration: 0.15), value: configuration.isPressed)
     }
@@ -124,7 +134,7 @@ struct MedicalDisclaimer: View {
     private var message: some View {
         let icon = Image(systemName: "cross.case")
             .font(prominent ? .subheadline : .caption)
-            .foregroundStyle(TinyLunchStyle.accent)
+            .foregroundStyle(TinyLunchStyle.brand)
             .accessibilityHidden(true)
         let copy = Text("TinyLunch is not a medical device. These are estimates only, not medical or dietary advice. Consult a qualified professional for guidance about your health.")
             .font(prominent ? .headline : .footnote)
@@ -202,76 +212,394 @@ struct FoodBadge: View {
         // Decoration only; this mapping never establishes a food identity or calorie value.
         let symbols: [(String, String)] = [("rice", "🍚"), ("avocado", "🥑"), ("salad", "🥗"),
             ("egg", "🥚"), ("pizza", "🍕"), ("pasta", "🍝"), ("bread", "🍞"),
-            ("chicken", "🍗"), ("apple", "🍎"), ("banana", "🍌"), ("coffee", "☕️")]
+            ("chicken", "🍗"), ("apple", "🍎"), ("banana", "🍌"), ("coffee", "☕️"),
+            ("salmon", "🐟"), ("fish", "🐟"), ("broccoli", "🥦"), ("oat", "🥣")]
         return symbols.first { lower.contains($0.0) }?.1 ?? "🍽️"
     }
     var body: some View {
         Text(emoji)
             .font(.title2)
             .frame(minWidth: size, minHeight: size)
-            .background(TinyLunchStyle.soft, in: RoundedRectangle(cornerRadius: size * 0.3))
+            .background(TinyLunchStyle.soft, in: Circle())
             .accessibilityHidden(true)
             .accessibilityIdentifier("decorativeGlyph")
     }
 }
 
-struct EmojiPlate: View {
-    var height: CGFloat = 250
+/// Bricolage Grotesque ExtraBold, bundled under Resources/Fonts (SIL Open Font License) and registered at launch.
+enum TinyLunchFont {
+    static func register() {
+        guard let url = Bundle.main.url(forResource: "BricolageGrotesque-ExtraBold", withExtension: "ttf", subdirectory: "Fonts") else { return }
+        CTFontManagerRegisterFontsForURL(url as CFURL, .process, nil)
+    }
+
+    static func display(_ size: CGFloat, relativeTo style: Font.TextStyle) -> Font {
+        .custom("BricolageGrotesque36pt-ExtraBold", size: size, relativeTo: style)
+    }
+}
+
+/// The home plate: the app icon's plate with a lunch on it. Labels name the last saved meal's foods.
+struct PlateHero: View {
+    var meal: Meal?
     @State private var taps = 0
     @State private var chef = false
     @AccessibilityFocusState private var plateFocused: Bool
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    private let foods = ["🥑", "🍋", "🥐", "🍓", "🍳"]
-    private var scale: CGFloat { height / 250 }
+    @Environment(\.dynamicTypeSize) private var typeSize
+    /// Label tops in the artwork's 342 by 318 space: beside the rice, the chicken, the dressing, then the avocado.
+    private static let slots: [(top: CGFloat, trailing: Bool)] = [(132, true), (196, false), (40, false), (268, true)]
+
+    private var foods: [PlateFood] { PlateFood.foods(in: meal, limit: Self.slots.count) }
+
     var body: some View {
-        Button {
+        let reduceMotion = reduceMotion
+        return Button {
             taps += 1
             if taps.isMultiple(of: 5) { chef = true }
         } label: {
-            ZStack {
-                Ellipse().fill(TinyLunchStyle.soft).frame(width: 220 * scale, height: 108 * scale).offset(y: 18 * scale)
-                Circle().fill(TinyLunchStyle.card).frame(width: 188 * scale, height: 188 * scale)
-                    .shadow(color: .black.opacity(0.055), radius: 12 * scale, x: 0, y: 12 * scale)
-                Circle().strokeBorder(TinyLunchStyle.soft, lineWidth: max(1.0, 2 * scale)).frame(width: 158 * scale, height: 158 * scale)
-                Circle().fill(TinyLunchStyle.paper.opacity(0.6)).frame(width: 136 * scale, height: 136 * scale)
-                Text(foods[taps % foods.count])
-                    .font(.system(size: 72 * scale))
-                    .padding(32 * scale)
-                    .rotationEffect(.degrees(taps.isMultiple(of: 2) ? -8 : 6))
-                    .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.35), value: taps)
-                    .accessibilityHidden(true)
-                    .accessibilityIdentifier("decorativeGlyph")
-            }
-            .frame(maxWidth: .infinity)
-            .frame(height: height)
-            .clipped()
-            .overlay(alignment: .topTrailing) {
-                Text("🍅").font(.system(size: 28 * scale)).padding(.top, 12 * scale).padding(.trailing, 28 * scale)
-                    .accessibilityHidden(true)
-                    .accessibilityIdentifier("decorativeGlyph")
-            }
-            .overlay(alignment: .bottomLeading) {
-                Text("🌿").font(.system(size: 28 * scale)).padding(.leading, 24 * scale).padding(.bottom, 16 * scale)
-                    .accessibilityHidden(true)
-                    .accessibilityIdentifier("decorativeGlyph")
-            }
-            .overlay(alignment: .topLeading) {
-                Image(systemName: "sparkle").font(.system(size: 17 * scale)).foregroundStyle(TinyLunchStyle.accent)
-                    .padding(.leading, 36 * scale).padding(.top, 28 * scale)
-                    .accessibilityHidden(true)
-            }
-            .contentShape(Rectangle())
+            PlateArt()
+                .aspectRatio(PlateArt.size.width / PlateArt.size.height, contentMode: .fit)
+                .keyframeAnimator(initialValue: Wobble(), trigger: taps) { content, wobble in
+                    content
+                        .scaleEffect(reduceMotion ? 1 : wobble.scale)
+                        .rotationEffect(.degrees(reduceMotion ? 0 : wobble.angle))
+                } keyframes: { _ in
+                    KeyframeTrack(\.scale) {
+                        SpringKeyframe(0.94, duration: 0.12)
+                        SpringKeyframe(1, duration: 0.4)
+                    }
+                    KeyframeTrack(\.angle) {
+                        CubicKeyframe(-7, duration: 0.1)
+                        CubicKeyframe(5, duration: 0.12)
+                        SpringKeyframe(0, duration: 0.35)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityLabel("The TinyLunch plate")
-        .accessibilityHint("Tap to change the food on the plate.")
-        .accessibilityIdentifier("emojiPlate")
+        .accessibilityIdentifier("plateHero")
         .accessibilityFocused($plateFocused)
         .accessibilityAction(named: "Discover the chef’s table") { chef = true }
+        .overlay(alignment: .topLeading) {
+            if !foods.isEmpty && !typeSize.isAccessibilitySize {
+                GeometryReader { proxy in
+                    let scale = proxy.size.width / PlateArt.size.width
+                    ForEach(Array(foods.enumerated()), id: \.offset) { index, food in
+                        let slot = Self.slots[index]
+                        Text(food.label)
+                            .font(.footnote.weight(.semibold))
+                            .lineLimit(1)
+                            .foregroundStyle(TinyLunchStyle.onBrand)
+                            .padding(.horizontal, 10).padding(.vertical, 6)
+                            .background(TinyLunchStyle.brand, in: Capsule())
+                            .frame(maxWidth: 190, alignment: slot.trailing ? .trailing : .leading)
+                            .frame(width: proxy.size.width, alignment: slot.trailing ? .trailing : .leading)
+                            .offset(y: slot.top * scale)
+                    }
+                }
+                .allowsHitTesting(false)
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(foods.map(\.spoken).joined(separator: ". "))
+                .accessibilityIdentifier("plateFoods")
+            }
+        }
         .sensoryFeedback(.selection, trigger: taps)
         .sheet(isPresented: $chef, onDismiss: {
             Task { @MainActor in plateFocused = true }
         }) { SurpriseSheet(kind: .chef) }
+    }
+}
+
+private struct Wobble {
+    var scale = 1.0
+    var angle = 0.0
+}
+
+/// The plate turning slowly while the model works. Holds still with Reduce Motion.
+struct SpinningPlate: View {
+    var size: CGFloat = 40
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var spinning = false
+
+    var body: some View {
+        PlateArt()
+            .frame(width: size, height: size * PlateArt.size.height / PlateArt.size.width)
+            .rotationEffect(.degrees(spinning ? 360 : 0))
+            .animation(spinning ? .linear(duration: 2.4).repeatForever(autoreverses: false) : nil, value: spinning)
+            .onAppear { spinning = !reduceMotion }
+            .accessibilityHidden(true)
+    }
+}
+
+/// Playful lines under the analysis status. Decoration only: they claim no step, progress, or result.
+struct KitchenChatter: View {
+    private static let lines: [LocalizedStringKey] = [
+        "Our tiny chef is taking a look.",
+        "Sizing things up.",
+        "Staying right here on your iPhone.",
+        "Peeking under the garnish.",
+        "Good things take a moment.",
+    ]
+
+    var body: some View {
+        TimelineView(.periodic(from: .now, by: 2.8)) { context in
+            let index = Int(context.date.timeIntervalSinceReferenceDate / 2.8) % Self.lines.count
+            Text(Self.lines[index])
+                .font(.footnote)
+                .foregroundStyle(TinyLunchStyle.ink)
+                .fixedSize(horizontal: false, vertical: true)
+                .id(index)
+                .transition(.opacity)
+                .animation(.easeInOut(duration: 0.3), value: index)
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// A one-shot burst of food from the point it is attached to. Nothing with Reduce Motion.
+struct FoodBurst: View {
+    private static let foods = ["🥑", "🍋", "🥐", "🍓", "🍳", "🥕", "🍅", "🧀"]
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var burst = false
+    @State private var faded = false
+
+    var body: some View {
+        ZStack {
+            if !reduceMotion {
+                ForEach(Array(Self.foods.enumerated()), id: \.offset) { index, food in
+                    let angle = Double(index) / Double(Self.foods.count) * 2 * .pi - .pi / 2
+                    let distance: CGFloat = index.isMultiple(of: 2) ? 110 : 80
+                    Text(food)
+                        .font(.title2)
+                        .offset(x: burst ? cos(angle) * distance : 0, y: burst ? sin(angle) * distance : 0)
+                        .scaleEffect(burst ? 1 : 0.3)
+                        .rotationEffect(.degrees(burst ? Double(index * 40 - 140) : 0))
+                        .opacity(faded ? 0 : 1)
+                }
+            }
+        }
+        .allowsHitTesting(false)
+        .accessibilityHidden(true)
+        .onAppear {
+            withAnimation(.spring(duration: 0.9, bounce: 0.25)) { burst = true }
+            withAnimation(.easeIn(duration: 0.5).delay(0.8)) { faded = true }
+        }
+    }
+}
+
+/// Slides a view up into place after a short delay. Appears at once with Reduce Motion.
+struct PopIn: ViewModifier {
+    var delay: Double
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    func body(content: Content) -> some View {
+        content
+            .opacity(shown || reduceMotion ? 1 : 0)
+            .offset(y: shown || reduceMotion ? 0 : 14)
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.spring(duration: 0.45, bounce: 0.3).delay(delay)) { shown = true }
+            }
+    }
+}
+
+extension View {
+    func popIn(delay: Double = 0) -> some View { modifier(PopIn(delay: delay)) }
+}
+
+/// The plate illustration, drawn in a 342 by 318 space and scaled to fit.
+private struct PlateArt: View {
+    static let size = CGSize(width: 342, height: 318)
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        Canvas { context, canvas in
+            let dark = scheme == .dark
+            let deep = Color(red: 0.77, green: 0.34, blue: 0.18)
+            let center = CGPoint(x: 171, y: 162)
+            func circle(_ x: CGFloat, _ y: CGFloat, _ r: CGFloat) -> Path {
+                Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2))
+            }
+            func turned(_ path: Path, _ degrees: Double, around x: CGFloat, _ y: CGFloat) -> Path {
+                path.applying(CGAffineTransform(translationX: -x, y: -y)
+                    .concatenating(CGAffineTransform(rotationAngle: degrees * .pi / 180))
+                    .concatenating(CGAffineTransform(translationX: x, y: y)))
+            }
+            context.scaleBy(x: canvas.width / Self.size.width, y: canvas.height / Self.size.height)
+
+            // Rim, with the icon's bite and crumbs.
+            context.fill(circle(171, 162, 146), with: .color(TinyLunchStyle.brand))
+            context.blendMode = .clear
+            for (x, y, r) in [(266.0, 44.0, 20.0), (286, 62, 18), (296, 84, 16)] {
+                context.fill(circle(x, y, r), with: .color(.black))
+            }
+            context.blendMode = .normal
+            var crumbs = Path()
+            for (from, to) in [((310.0, 10.0), (303.0, 30.0)), ((332, 34), (316, 49)), ((338, 68), (318, 70))] {
+                crumbs.move(to: CGPoint(x: from.0, y: from.1))
+                crumbs.addLine(to: CGPoint(x: to.0, y: to.1))
+            }
+            context.stroke(crumbs, with: .color(TinyLunchStyle.brand), style: StrokeStyle(lineWidth: 7, lineCap: .round))
+            context.fill(circle(171, 162, 124), with: .color(TinyLunchStyle.card))
+            context.stroke(circle(171, 162, 113), with: .color(TinyLunchStyle.brand), lineWidth: 3)
+
+            // Rice.
+            var rice = Path()
+            rice.move(to: center)
+            rice.addLine(to: CGPoint(x: 171, y: 58))
+            rice.addArc(center: center, radius: 104, startAngle: .degrees(-90), endAngle: .degrees(27.55), clockwise: false)
+            rice.closeSubpath()
+            context.fill(rice, with: .color(TinyLunchStyle.soft))
+            let grain = Path(ellipseIn: CGRect(x: -6, y: -3, width: 12, height: 6))
+            for (x, y, degrees) in [(200.0, 96.0, 0.0), (228, 128, 30), (190, 130, -20), (238, 168, 0), (208, 160, 50), (185, 82, 10)] {
+                let placed = turned(grain, degrees, around: 0, 0).applying(CGAffineTransform(translationX: x, y: y))
+                context.fill(placed, with: .color(dark ? TinyLunchStyle.ink : TinyLunchStyle.card))
+            }
+
+            // Chicken.
+            for (x, y, width, cx, cy) in [(80.0, 150.0, 86.0, 123.0, 160.0), (74, 180, 90, 119, 190), (86, 210, 80, 126, 220)] {
+                let slice = Path(roundedRect: CGRect(x: x, y: y, width: width, height: 20), cornerRadius: 10)
+                context.fill(turned(slice, -24, around: cx, cy), with: .color(dark ? deep : TinyLunchStyle.ink))
+            }
+
+            // Avocado.
+            for (start, control, end, back) in [((180.0, 224.0), (216.0, 214.0), (238.0, 238.0), (204.0, 256.0)),
+                                                 ((168, 244), (204, 238), (222, 266), (186, 278))] {
+                var slice = Path()
+                slice.move(to: CGPoint(x: start.0, y: start.1))
+                slice.addQuadCurve(to: CGPoint(x: end.0, y: end.1), control: CGPoint(x: control.0, y: control.1))
+                slice.addQuadCurve(to: CGPoint(x: start.0, y: start.1), control: CGPoint(x: back.0, y: back.1))
+                slice.closeSubpath()
+                context.fill(slice, with: .color(Color(red: 0.91, green: 0.71, blue: 0.56)))
+                context.stroke(slice, with: .color(dark ? TinyLunchStyle.paper : TinyLunchStyle.ink), lineWidth: 2)
+            }
+
+            // Dressing.
+            context.fill(circle(118, 104, 28), with: .color(TinyLunchStyle.ink))
+            context.fill(circle(118, 104, 20), with: .color(dark ? deep : TinyLunchStyle.brand))
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// Three facts about the last saved meal. A meal with no estimate shows no kcal figure rather than zero.
+struct LastPlateStats: View {
+    let meal: Meal
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        let layout = typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 10))
+            : AnyLayout(HStackLayout(alignment: .top, spacing: 12))
+        layout {
+            if let calories = meal.calories {
+                stat(calories.formatted(.number.precision(.fractionLength(0))),
+                     meal.isIncomplete ? Text("kcal known foods") : Text("kcal last plate"))
+            }
+            stat(meal.items.count.formatted(), meal.isIncomplete ? Text("foods, incomplete") : Text("foods, estimate"))
+            stat(meal.savedAt.formatted(.dateTime.weekday(.abbreviated).day()),
+                 Text(meal.savedAt.formatted(.dateTime.month(.wide))))
+        }
+        .foregroundStyle(TinyLunchStyle.ink)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(String(localized: "Last saved meal: \(meal.historyAccessibilityLabel)"))
+        .accessibilityIdentifier("lastPlateStats")
+    }
+
+    private func stat(_ value: String, _ caption: Text) -> some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(value)
+                .font(TinyLunchFont.display(24, relativeTo: .title2))
+                .monospacedDigit()
+            caption
+                .font(.footnote.weight(.medium))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
+
+/// One labelled food on the plate. Foods without an estimate say so; they never read as zero.
+struct PlateFood: Equatable {
+    var label: String
+    var spoken: String
+
+    /// The highest-energy foods first. Past the limit, the rest share one "+N more" label.
+    static func foods(in meal: Meal?, limit: Int) -> [PlateFood] {
+        guard let meal, !meal.items.isEmpty else { return [] }
+        let items = meal.items.sorted { ($0.calories ?? -1) > ($1.calories ?? -1) }
+        let shown = items.count > limit ? Array(items.prefix(limit - 1)) : items
+        var foods = shown.map { item -> PlateFood in
+            guard let calories = item.calories else {
+                return PlateFood(label: "\(item.name) · ?", spoken: String(localized: "\(item.name), not estimated"))
+            }
+            let kcal = calories.formatted(.number.precision(.fractionLength(0)))
+            return PlateFood(label: "\(item.name) · \(kcal)", spoken: String(localized: "\(item.name), \(kcal) kilocalories"))
+        }
+        let rest = items.count - shown.count
+        if rest > 0 {
+            foods.append(PlateFood(label: String(localized: "+\(rest) more"), spoken: String(localized: "\(rest) more foods")))
+        }
+        return foods
+    }
+}
+
+extension EnvironmentValues {
+    /// The selected tab, for the pill tab bar under each tab's root screen.
+    @Entry var tabSelection: Binding<Int>? = nil
+}
+
+extension View {
+    /// Puts the pill tab bar under a tab's root screen. It sits inside the navigation stack so the screen's safe area makes room for it.
+    func pillTabBar() -> some View { modifier(PillTabBarInset()) }
+}
+
+private struct PillTabBarInset: ViewModifier {
+    @Environment(\.tabSelection) private var selection
+    func body(content: Content) -> some View {
+        content.safeAreaInset(edge: .bottom, spacing: 0) {
+            if let selection {
+                PillTabBar(selection: selection).padding(.horizontal, 24).padding(.bottom, 4)
+                    .background(TinyLunchStyle.paper.ignoresSafeArea(edges: .bottom))
+            }
+        }
+    }
+}
+
+/// The app's two tabs as one pill: the current tab sits in its own lighter pill.
+struct PillTabBar: View {
+    @Binding var selection: Int
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let dark = scheme == .dark
+        HStack(spacing: 6) {
+            item("Snap", systemImage: "camera", value: 0, dark: dark)
+            item("History", systemImage: "clock.arrow.circlepath", value: 1, dark: dark)
+        }
+        .padding(6)
+        .background(dark ? TinyLunchStyle.card : TinyLunchStyle.ink, in: Capsule())
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .sensoryFeedback(.selection, trigger: selection)
+    }
+
+    private func item(_ title: LocalizedStringKey, systemImage: String, value: Int, dark: Bool) -> some View {
+        let selected = selection == value
+        return Button { selection = value } label: {
+            Label(title, systemImage: systemImage)
+                .font(.subheadline.weight(selected ? .bold : .semibold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .foregroundStyle(selected ? (dark ? TinyLunchStyle.onBrand : TinyLunchStyle.brand) : (dark ? TinyLunchStyle.ink : TinyLunchStyle.paper))
+                .frame(maxWidth: .infinity, minHeight: 52)
+                .background { if selected { Capsule().fill(dark ? TinyLunchStyle.brand : TinyLunchStyle.paper) } }
+                .contentShape(Capsule())
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(selected ? .isSelected : [])
     }
 }
 
@@ -291,7 +619,7 @@ struct SurpriseSheet: View {
                         .rotationEffect(.degrees(served && !reduceMotion ? -8 : 0))
                         .accessibilityHidden(true)
                     Text(kind == .chef ? (served ? "On the house." : "The chef’s table") : "A little toast.")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .display()
                         .multilineTextAlignment(.center)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
@@ -309,7 +637,7 @@ struct SurpriseSheet: View {
             }
             .background(TinyLunchStyle.paper)
         }
-        .tint(TinyLunchStyle.accent)
+        .tint(TinyLunchStyle.brand)
         .safeAreaInset(edge: .bottom) {
             Button("Done") { dismiss() }
                 .font(.body.weight(.semibold))
@@ -401,7 +729,7 @@ struct PrivacySheet: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             .disabled(healthUpdating)
-            .tint(TinyLunchStyle.button)
+            .tint(TinyLunchStyle.brand)
             .accessibilityIdentifier("healthSyncToggle")
             .accessibilityHint("Writes the estimated energy of each meal you save as Dietary Energy. TinyLunch never reads your Health data.")
             Text("Each saved meal’s estimated energy is written as Dietary Energy, and edits and deletions update it. TinyLunch only writes to Health and never reads it. Incomplete meals are skipped.")
@@ -427,10 +755,11 @@ struct PrivacySheet: View {
 
     private var privacyHeading: some View {
         let icon = Image(systemName: "lock.iphone")
-            .font(.title2)
+            .font(.title2.weight(.semibold))
+            .foregroundStyle(TinyLunchStyle.brand)
             .accessibilityHidden(true)
         let title = Text("Processed on this iPhone")
-            .font(.title2.weight(.bold))
+            .display(28, relativeTo: .title)
             .fixedSize(horizontal: false, vertical: true)
             .frame(maxWidth: .infinity, alignment: .leading)
         return Group {

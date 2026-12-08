@@ -185,7 +185,7 @@ final class AppModel {
             } catch {
                 guard id == requestID, !Task.isCancelled else { return }
                 self.issue = PresentationIssue(cause: .analysis, message: (error as? LocalizedError)?.errorDescription
-                    ?? String(localized: "The meal could not be estimated. Your photo is still here so you can retry."), recovery: error is EstimateError ? nil : .analyze)
+                    ?? String(localized: "The meal could not be estimated. Your photo is still here so you can retry."), recovery: (error as? EstimateError)?.isRetryable == false ? nil : .analyze)
             }
             if id == requestID { busy = false }
         }
@@ -271,8 +271,9 @@ final class AppModel {
         } catch { self.issue = PresentationIssue(cause: .save, message: String(localized: "The meal could not be saved. Your draft is still here. Please retry."), recovery: .save) }
     }
 
-    func delete(_ meal: Meal) async {
-        guard !saving else { return }
+    @discardableResult
+    func delete(_ meal: Meal) async -> Bool {
+        guard !saving else { return false }
         issue = nil
         saving = true
         defer { saving = false }
@@ -281,8 +282,11 @@ final class AppModel {
             if savedMeal?.id == meal.id { savedMeal = nil; savedNotice = false }
             if mealBeingEdited?.id == meal.id { draft = nil; mealBeingEdited = nil }
             await health.mealDeleted(meal.id)
+            return true
+        } catch {
+            self.issue = PresentationIssue(cause: .delete, message: String(localized: "The meal could not be deleted. It is still in History."), recovery: .delete(meal))
+            return false
         }
-        catch { self.issue = PresentationIssue(cause: .delete, message: String(localized: "The meal could not be deleted. It is still in History."), recovery: .delete(meal)) }
     }
 
     func recoverIssue(_ recovery: PresentationIssue.Recovery? = nil) async {

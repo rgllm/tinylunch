@@ -57,8 +57,8 @@ final class TinyLunchUITests: XCTestCase {
         let failure = app.staticTexts["Food could not be updated"]
         XCTAssertTrue(failure.waitForExistence(timeout: 10))
         tapVisible(app.buttons["dismissIssue"], in: app)
-        // The editor scrolled up to show the failure; its lazy list drops the field until it's back in view.
-        scrollUntilExists(name, in: app)
+        // The issue card scrolls the form to the top, and the form loads rows lazily.
+        reveal(name, in: app)
         XCTAssertEqual(name.value as? String, "Unlisted dish xyz")
         XCTAssertTrue(app.buttons["Apply"].exists)
         app.buttons["Cancel"].tap()
@@ -81,18 +81,10 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertFalse(app.buttons["editFood-Grilled salmon"].exists)
     }
 
-    /// Scrolls the field clear of pinned bottom controls first: XCUITest reports a field under
-    /// them as hittable, but the tap lands on the controls and the field never gets focus.
     @MainActor private func replaceText(_ field: XCUIElement, with text: String) {
-        let app = XCUIApplication()
-        // Lets a presenting sheet settle; a lazy list only creates the field once it scrolls into view.
+        // Lets a presenting sheet settle before scrolling its lazy list.
         _ = field.waitForExistence(timeout: 2)
-        var attempts = 0
-        while attempts < 16 && !(field.isHittable && field.frame.maxY < app.windows.firstMatch.frame.height * 0.7) {
-            scrollContent(in: app)
-            attempts += 1
-        }
-        if attempts > 0 { waitUntilStill(field) }
+        reveal(field, in: XCUIApplication())
         field.tap()
         let current = field.value as? String ?? ""
         field.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: current.count) + text)
@@ -157,7 +149,9 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(app.staticTexts["Edit saved meal"].waitForExistence(timeout: 5))
         XCTAssertEqual(app.buttons["saveMeal"].label, "Save changes")
         app.buttons["saveMeal"].tap()
-        XCTAssertTrue(app.staticTexts["Changes saved"].waitForExistence(timeout: 5))
+        let notice = app.descendants(matching: .any)["savedNoticeTitle"]
+        XCTAssertTrue(notice.waitForExistence(timeout: 5))
+        XCTAssertEqual(notice.label, "Changes saved")
         openTab("History", in: app)
         XCTAssertTrue(app.descendants(matching: .any)["todayCard"].label.contains("2 meals saved"))
     }
@@ -297,7 +291,7 @@ final class TinyLunchUITests: XCTestCase {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--reset-history"]
         app.launch()
-        let plate = app.buttons["emojiPlate"]
+        let plate = app.buttons["plateHero"]
         XCTAssertTrue(plate.waitForExistence(timeout: 10))
         for _ in 0..<5 { plate.tap() }
         XCTAssertTrue(app.staticTexts["The chef’s table"].waitForExistence(timeout: 5))
@@ -311,7 +305,7 @@ final class TinyLunchUITests: XCTestCase {
         app.launch()
         XCTAssertTrue(app.staticTexts["A little toast."].waitForExistence(timeout: 10))
         app.buttons["Done"].tap()
-        XCTAssertTrue(app.buttons["emojiPlate"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.buttons["plateHero"].waitForExistence(timeout: 5))
     }
 
 
@@ -356,7 +350,8 @@ final class TinyLunchUITests: XCTestCase {
             }
             return false
         }
-        capture.tap()
+        // At this size Take photo starts below the fold.
+        tapVisible(capture, in: app)
         dismissCameraPath(in: app)
         openTab("History", in: app)
         XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
@@ -428,7 +423,7 @@ final class TinyLunchUITests: XCTestCase {
         openTab("History", in: app)
         XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
         try audit(app)
-        openTab("New meal", in: app)
+        openTab("Snap", in: app)
 
         app.terminate()
         app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal"]
@@ -572,23 +567,61 @@ final class TinyLunchUITests: XCTestCase {
         let doubled = app.buttons["Double"]
         scrollUntilExists(doubled, in: app)
         let grams = app.textFields["portionGrams"]
-        scrollUntilExists(grams, in: app)
         XCTAssertTrue(grams.exists || app.textFields["Portion in grams"].exists)
+        tapVisible(doubled, in: app)
         let apply = app.buttons["Apply"]
         reveal(apply, in: app)
         XCTAssertTrue(apply.isHittable)
-        app.buttons["Cancel"].tap()
+        apply.tap()
         XCTAssertTrue(app.buttons["Apply"].waitForNonExistence(timeout: 5))
+        XCTAssertTrue(rice.label.contains("300 grams, Confirmed portion"))
+        XCTAssertTrue(app.staticTexts["mealCalories"].label.contains("390"))
         reveal(save, in: app)
         save.tap()
         openTab("History", in: app)
         let title = historyRow(app, title: "Rice, Unidentified sauce")
         scrollUntilExists(title, in: app)
+        XCTAssertTrue(title.label.contains("390"))
         tapVisible(title, in: app)
         XCTAssertTrue(visibleDisclaimer(in: app).exists)
         let delete = app.buttons["deleteSavedMeal"]
         reveal(delete, in: app)
         XCTAssertTrue(delete.isHittable)
+    }
+
+    @MainActor func testSavedMealAccessibilityAndConfirmedDeletion() throws {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal"]
+        app.launch()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForExistence(timeout: 10))
+        app.buttons["saveMeal"].tap()
+        openTab("History", in: app)
+        let saved = historyRow(app, title: "Rice, Unidentified sauce")
+        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        XCTAssertTrue(saved.label.contains("Known foods subtotal"), "History must explain that the energy excludes unknown foods")
+        saved.tap()
+        let rice = app.descendants(matching: .any)["savedFood-Rice"]
+        XCTAssertTrue(rice.waitForExistence(timeout: 5))
+        XCTAssertTrue(rice.label.contains("Model estimate"))
+        XCTAssertTrue(rice.label.contains("kilocalories"))
+        XCTAssertFalse(app.buttons["editFood-Rice"].exists)
+        let delete = app.buttons["deleteSavedMeal"]
+        tapVisible(delete, in: app)
+        XCTAssertTrue(app.buttons["Cancel"].waitForExistence(timeout: 5))
+        app.buttons["Cancel"].tap()
+        XCTAssertTrue(rice.exists, "Cancelling deletion must preserve the saved meal")
+        tapVisible(delete, in: app)
+        let confirm = app.alerts["Delete this meal?"].buttons["Delete meal"]
+        XCTAssertTrue(confirm.waitForExistence(timeout: 5))
+        confirm.tap()
+        XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
+        XCTAssertFalse(saved.exists)
+        try audit(app)
+        app.terminate()
+        app.launchArguments = ["--ui-testing"]
+        app.launch()
+        openTab("History", in: app)
+        XCTAssertTrue(app.staticTexts["No saved meals"].waitForExistence(timeout: 5))
     }
 
     /// Decorative plate glyphs stay in the interface and are hidden from VoiceOver.
@@ -604,9 +637,10 @@ final class TinyLunchUITests: XCTestCase {
             // The meal total uses @ScaledMetric relative to large title, so the point size
             // grows with Dynamic Type. The audit only recognizes text styles.
             if identifier == "mealCalories", type.contains(.dynamicType) { return true }
-            // Xcode 27.2 reports these as clipped although their screenshots show every glyph:
-            // the grams field at default size and the wrapped editor intro at AX5.
-            if ["portionGrams", "editorIntroDetail"].contains(identifier), type.contains(.textClipped) { return true }
+            // SwiftUI sizes a single-line title2 field about one point shorter than the font's line height.
+            // The digits render in full in the element screenshot; vertical-axis fields avoid the report
+            // but move the caret to the start on tap, which is worse for editing a portion.
+            if identifier == "portionGrams", type.contains(.textClipped) { return true }
             let decorativeLabel = !label.isEmpty && label.rangeOfCharacter(from: .letters) == nil
             if decorativeLabel && visualOnly { return true }
             if issue.element == nil && visualOnly { return true }
@@ -642,9 +676,7 @@ final class TinyLunchUITests: XCTestCase {
         label.split(separator: ",").map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
     }
 
-    /// iOS 27's `Tab` controls show up as buttons labeled "New meal" and "History".
-    /// The simulator accessibility tree has no tab bar, so `tabBars` matches nothing.
-    /// `tap()` then tries to scroll that button and computes a hit point of (-1, -1).
+    /// The pill tab bar shows buttons labeled "Snap" and "History".
     @MainActor private func openTab(_ title: String, in app: XCUIApplication) {
         let tab = app.buttons[title]
         XCTAssertTrue(tab.waitForExistence(timeout: 5), "Missing \(title) tab")
@@ -671,9 +703,10 @@ final class TinyLunchUITests: XCTestCase {
     @MainActor private func assertMinimumHitTarget(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.exists, file: file, line: line)
         let frame = element.frame
-        // Frames come back as 43.99999999999994 for a 44 pt target; allow for that rounding.
-        XCTAssertGreaterThanOrEqual(frame.width, 43.99, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(frame.height, 43.99, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
+        // Accessibility frames can represent 44 points as 43.999999999999986.
+        // A hundredth of a point tolerates floating-point noise, not undersized controls.
+        XCTAssertGreaterThanOrEqual(frame.width, 44 - 0.01, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.height, 44 - 0.01, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
     }
 
     @MainActor private func assertVisibleDisclaimer(in app: XCUIApplication) {
@@ -696,7 +729,9 @@ final class TinyLunchUITests: XCTestCase {
 
     @MainActor private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         var attempts = 0
-        while !element.isHittable && attempts < 16 {
+        // XCUITest reports elements under the floating tab bar, or past the window's bottom, as hittable.
+        let bottom = app.windows.firstMatch.frame.height * 0.85
+        while (!element.exists || !element.isHittable || isBehindEditorBar(element, in: app) || element.frame.midY > bottom) && attempts < 16 {
             let above = element.exists && element.frame.maxY < app.windows.firstMatch.frame.height * 0.3
             scrollContent(in: app, towardTop: above)
             attempts += 1
@@ -713,6 +748,14 @@ final class TinyLunchUITests: XCTestCase {
             if current == previous { return }
             previous = current
         }
+    }
+
+    /// The food editor's Apply bar draws over the form without blocking accessibility hit tests,
+    /// so a field scrolled beneath it reports hittable while a real tap lands on the bar.
+    @MainActor private func isBehindEditorBar(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        let apply = app.buttons["Apply"]
+        guard element.exists, element.elementType == .textField, apply.exists else { return false }
+        return element.frame.maxY > apply.frame.minY - 12
     }
 
     @MainActor private func scrollUntilOnScreen(_ element: XCUIElement, in app: XCUIApplication) {
@@ -764,9 +807,9 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(intersectsWindow(element, of: app))
     }
 
-    /// The caption under Choose photo, and History's closing note, stay fully above the floating tab bar.
+    /// The home capture buttons, and History's closing note, stay fully above the tab bar.
     /// Large text may scroll. It must come to rest above the bar rather than stay clipped underneath it.
-    @MainActor func testCaptionAndHistoryNoteStayAboveTheTabBar() {
+    @MainActor func testCaptureButtonsAndHistoryNoteStayAboveTheTabBar() {
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryLarge", scroll: false, dark: false)
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryXXXL", scroll: true, dark: false)
         assertTabRootCopy(sizeCategory: "UICTContentSizeCategoryAccessibilityXXXL", scroll: true, dark: false)
@@ -779,23 +822,20 @@ final class TinyLunchUITests: XCTestCase {
         if dark { arguments.append("--marketing-dark") }
         app.launchArguments = arguments
         app.launch()
-        let caption = labeled("onDeviceCaption", in: app, timeout: 10)
+        let choose = app.buttons["Choose photo"]
+        XCTAssertTrue(choose.waitForExistence(timeout: 10))
         let appearance = dark ? "dark" : "light"
         saveLayoutShot(app, name: "home-\(appearance)-\(sizeCategory)-rest")
         // The availability card is extra content while Apple Intelligence is still downloading.
         // Default text must fit without it. With the card, scrolling is allowed on a short phone.
         let modelCard = app.descendants(matching: .any)["analysisUnavailableCard"]
         let allowScroll = scroll || modelCard.exists
-        if allowScroll { scrollUntilAboveTabBar(caption, in: app) }
+        if allowScroll { scrollUntilAboveTabBar(choose, in: app) }
         if allowScroll { saveLayoutShot(app, name: "home-\(appearance)-\(sizeCategory)-settled") }
-        assertRestsAboveTabBar(caption, in: app, label: "caption \(appearance) \(sizeCategory)")
-        XCTAssertTrue(caption.isHittable, "Caption is not hittable at \(appearance) \(sizeCategory) frame \(caption.frame)")
-        XCTAssertEqual(caption.label, "On your iPhone. Just for you.")
-        if !allowScroll {
-            let choose = app.buttons["Choose photo"]
-            XCTAssertTrue(choose.waitForExistence(timeout: 5))
-            assertRestsAboveTabBar(choose, in: app, label: "Choose photo \(appearance) \(sizeCategory)")
-        }
+        assertRestsAboveTabBar(choose, in: app, label: "Choose photo \(appearance) \(sizeCategory)")
+        XCTAssertTrue(choose.isHittable, "Choose photo is not hittable at \(appearance) \(sizeCategory) frame \(choose.frame)")
+        let takePhoto = app.buttons["Take photo"]
+        if !allowScroll { assertRestsAboveTabBar(takePhoto, in: app, label: "Take photo \(appearance) \(sizeCategory)") }
         guard !dark else { return }
         openTab("History", in: app)
         let note = labeled("historyLocalNote", in: app, timeout: 5)
@@ -871,7 +911,7 @@ final class TinyLunchUITests: XCTestCase {
     }
 
     @MainActor private func tabFrames(in app: XCUIApplication) -> [CGRect] {
-        ["New meal", "History"].compactMap { title in
+        ["Snap", "History"].compactMap { title in
             let tab = app.buttons[title]
             guard tab.exists, !tab.frame.isEmpty else { return nil }
             return tab.frame

@@ -13,6 +13,25 @@ final class TinyLunchTests: XCTestCase {
         XCTAssertNil(Meal(items: [unknown]).calories)
     }
 
+    func testPlateFoodsLabelUnknownsInsteadOfZero() {
+        let meal = Meal(items: [
+            FoodItem(name: "Rice", grams: 100, kcalPer100g: 100, preparation: ""),
+            FoodItem(name: "Sauce", grams: nil, kcalPer100g: nil, preparation: ""),
+            FoodItem(name: "Chicken", grams: 100, kcalPer100g: 300, preparation: "")
+        ])
+        let foods = PlateFood.foods(in: meal, limit: 4)
+        XCTAssertEqual(foods.map(\.label), ["Chicken · 300", "Rice · 100", "Sauce · ?"])
+        XCTAssertEqual(foods.last?.spoken, "Sauce, not estimated")
+        XCTAssertTrue(PlateFood.foods(in: nil, limit: 4).isEmpty)
+        XCTAssertTrue(PlateFood.foods(in: Meal(items: []), limit: 4).isEmpty)
+    }
+
+    func testPlateFoodsGroupTheRestPastTheLimit() {
+        let items = (1...6).map { FoodItem(name: "Food \($0)", grams: 100, kcalPer100g: Double($0) * 10, preparation: "") }
+        let foods = PlateFood.foods(in: Meal(items: items), limit: 4)
+        XCTAssertEqual(foods.map(\.label), ["Food 6 · 60", "Food 5 · 50", "Food 4 · 40", "+3 more"])
+    }
+
     func testInvalidNumbersNeverBecomeZero() {
         for value in [Double.nan, .infinity, -1, 10_001, 0] {
             XCTAssertNil(FoodItem(name: "Food", grams: value, kcalPer100g: 100, preparation: "").calories)
@@ -80,6 +99,36 @@ final class TinyLunchTests: XCTestCase {
         try Data("broken".utf8).write(to: file)
         do { _ = try await store.save(meal); XCTFail("Must preserve unreadable store") } catch {}
         XCTAssertEqual(try String(contentsOf: file, encoding: .utf8), "broken")
+    }
+
+    @MainActor func testDeletionOnlyReportsSuccessAfterPersistence() async throws {
+        let directory = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: directory) }
+        let store = MealStore(directory: directory)
+        let meal = Meal(items: [FoodItem(name: "Rice", grams: 100, kcalPer100g: 130, preparation: "Cooked")])
+        _ = try await store.save(meal)
+        let model = AppModel(estimator: FixtureEstimator(), store: store)
+        await model.refresh()
+
+        model.saving = true
+        let blocked = await model.delete(meal)
+        XCTAssertFalse(blocked)
+        model.saving = false
+        let file = directory.appendingPathComponent("meals.json")
+        let original = try Data(contentsOf: file)
+        try Data("broken".utf8).write(to: file)
+        let failed = await model.delete(meal)
+        XCTAssertFalse(failed)
+        XCTAssertEqual(model.meals, [meal])
+        XCTAssertNotNil(model.error)
+        XCTAssertFalse(model.saving)
+
+        try original.write(to: file)
+        let deleted = await model.delete(meal)
+        XCTAssertTrue(deleted)
+        XCTAssertTrue(model.meals.isEmpty)
+        let reopened = try await store.load()
+        XCTAssertTrue(reopened.isEmpty)
     }
 
     func testLegacyArchiveDecodesAsEstimatedAndNewArchiveRoundTrips() async throws {
@@ -203,7 +252,8 @@ final class TinyLunchTests: XCTestCase {
 
         let meal = Meal(items: [rice, sauce])
         XCTAssertTrue(meal.spokenEnergy.localizedCaseInsensitiveContains("kilocalories"))
-        XCTAssertTrue(meal.historyAccessibilityLabel.hasPrefix("Rice, Sauce, \(meal.spokenEnergy), Incomplete estimate"))
+        XCTAssertTrue(meal.historyAccessibilityLabel.hasPrefix("Rice, Sauce, Known foods subtotal, \(meal.spokenEnergy), Incomplete estimate"))
+        XCTAssertTrue(Meal(items: [rice]).historyAccessibilityLabel.hasPrefix("Rice, Estimated meal total, \(meal.spokenEnergy)"))
         XCTAssertEqual(Meal(items: [sauce]).spokenEnergy, "No estimate")
     }
 

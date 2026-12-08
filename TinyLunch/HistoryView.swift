@@ -23,8 +23,13 @@ struct HistoryView: View {
                     let days = MealDay.group(model.meals)
                     List {
                         Section {
-                            TodayCard(day: days.first { $0.id == MealDay.day(of: Date(), calendar: .current) })
-                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 10, trailing: 0))
+                            VStack(alignment: .leading, spacing: 16) {
+                                Text("History")
+                                    .display()
+                                    .accessibilityAddTraits(.isHeader)
+                                TodayCard(day: days.first { $0.id == MealDay.day(of: Date(), calendar: .current) })
+                            }.padding(.top, 12)
+                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                         ForEach(days) { day in
                             Section {
                                 ForEach(day.meals) { meal in mealRow(meal) }
@@ -38,18 +43,27 @@ struct HistoryView: View {
                                 .foregroundStyle(TinyLunchStyle.ink)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .frame(maxWidth: .infinity, alignment: .leading)
-                        }.listRowBackground(Color.clear)
+                                // Clear of the row's rounded corners, which otherwise clip the last line's first letter.
+                                .padding(.vertical, 12)
+                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
                     }
                     .scrollContentBackground(.hidden)
+                    // The same 24 pt column as the capture screens, with the title near the top.
+                    .contentMargins(.horizontal, 24, for: .scrollContent)
+                    .contentMargins(.top, 0, for: .scrollContent)
+                    .listSectionSpacing(.compact)
                 }
             }
+            .pillTabBar()
             .tinylunchPaper()
             .navigationTitle("History")
-            .confirmationDialog("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } }), titleVisibility: .visible) {
+            .toolbar(.hidden, for: .navigationBar)
+            .alert("Delete this meal?", isPresented: Binding(get: { pendingDelete != nil }, set: { if !$0 { pendingDelete = nil } })) {
                 Button("Delete meal", role: .destructive) {
                     if let meal = pendingDelete { Task { await model.delete(meal) } }
                     pendingDelete = nil
                 }
+                Button("Cancel", role: .cancel) { pendingDelete = nil }
             }
             .onChange(of: model.meals.count) { previous, count in
                 guard count < previous else { return }
@@ -65,7 +79,7 @@ struct HistoryView: View {
             SavedMealView(meal: meal, hasUnsavedMeal: model.draft != nil || model.image != nil,
                           logAgain: { model.logAgain(meal); startMeal() },
                           edit: { model.edit(meal); startMeal() },
-                          delete: { pendingDelete = meal })
+                          delete: { await model.delete(meal) })
         } label: {
             HStack(alignment: .top, spacing: 14) {
                 if !typeSize.isAccessibilitySize {
@@ -74,7 +88,7 @@ struct HistoryView: View {
                 VStack(alignment: .leading, spacing: 6) {
                     Text(meal.title).font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
-                    Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.accent)
+                    Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.brand)
                         .fixedSize(horizontal: false, vertical: true)
                     if meal.isIncomplete {
                         Text("Incomplete estimate").font(.caption).foregroundStyle(TinyLunchStyle.ink)
@@ -101,7 +115,7 @@ struct HistoryView: View {
     private func emptyHistory(scale: CGFloat, top: CGFloat, bottom: CGFloat) -> some View {
         VStack(alignment: .leading, spacing: 22 * max(scale, 0.7)) {
             Text(model.historyLoaded ? "No saved meals" : "History unavailable")
-                .font(.system(scale < 0.7 ? .title : .largeTitle, design: .rounded, weight: .bold))
+                .display(34 * max(scale, 0.8), relativeTo: scale < 0.7 ? .title : .largeTitle)
                 .multilineTextAlignment(.leading)
                 .fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader)
@@ -136,29 +150,17 @@ struct HistoryView: View {
                 .font(.footnote).foregroundStyle(TinyLunchStyle.ink)
                 .accessibilityIdentifier("historyLocalNote")
         }
-        .padding(.horizontal, 32)
+        .padding(.horizontal, 24)
         .padding(.top, top)
         .padding(.bottom, bottom)
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
     private func emptyBoard(scale: CGFloat) -> some View {
-        let width = 154 * scale
-        let height = 174 * scale
-        return ZStack {
-            RoundedRectangle(cornerRadius: 28 * scale).fill(TinyLunchStyle.soft)
-                .frame(width: width, height: height).rotationEffect(.degrees(-10)).offset(x: -12 * scale, y: 3 * scale)
-            VStack(spacing: 16 * scale) {
-                Text("🥡").font(.system(size: 60 * scale))
-                    .accessibilityHidden(true)
-                    .accessibilityIdentifier("decorativeGlyph")
-                Capsule().fill(TinyLunchStyle.soft).frame(width: 70 * scale, height: 6 * scale)
-                Capsule().fill(TinyLunchStyle.soft.opacity(0.65)).frame(width: 44 * scale, height: 6 * scale)
-            }.frame(width: width, height: height).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 28 * scale))
-                .rotationEffect(.degrees(6)).offset(x: 12 * scale)
-        }
-        .frame(height: 214 * scale)
-        .accessibilityHidden(true)
+        // The same tappable plate as the home screen, chef's table included.
+        PlateHero()
+            .frame(width: 215 * scale)
+            .frame(maxWidth: .infinity)
     }
 
     private var availabilityCard: some View {
@@ -193,14 +195,15 @@ struct SavedMealView: View {
     var hasUnsavedMeal: Bool
     var logAgain: () -> Void
     var edit: () -> Void
-    var delete: () -> Void
+    var delete: () async -> Bool
     @State private var pendingAction: Action?
     @Environment(\.dismiss) private var dismiss
+    @State private var confirmingDelete = false
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 24) {
                 VStack(alignment: .leading, spacing: 8) {
-                    Text(meal.title).font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    Text(meal.title).display()
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text(meal.savedAt, format: .dateTime.day().month(.wide).year().hour().minute())
@@ -209,7 +212,7 @@ struct SavedMealView: View {
                 }
                 MealSummary(meal: meal, context: .saved)
                 MedicalDisclaimer(prominent: false)
-                Text("On your plate").font(.system(.title3, design: .rounded, weight: .bold))
+                Text("On your plate").display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                     .accessibilityAddTraits(.isHeader)
                 VStack(spacing: 18) {
                     ForEach(meal.items) { item in
@@ -235,11 +238,10 @@ struct SavedMealView: View {
                 .buttonStyle(PrimaryAction(prominent: false))
                 .accessibilityIdentifier("editSavedMeal")
                 .accessibilityHint("Opens this meal for changes. Saving replaces it and keeps its date.")
-                Button(role: .destructive) { delete() } label: {
+                Button(role: .destructive) { confirmingDelete = true } label: {
                     AccessibleActionLabel(title: "Delete meal", systemImage: "trash")
-                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
-                .buttonStyle(.bordered)
+                .buttonStyle(PrimaryAction(prominent: false))
                 .accessibilityIdentifier("deleteSavedMeal")
                 .accessibilityLabel("Delete meal")
                 .accessibilityHint("Asks you to confirm before deleting this meal.")
@@ -247,6 +249,12 @@ struct SavedMealView: View {
         }
         .background(TinyLunchStyle.paper)
         .navigationTitle("Saved meal").navigationBarTitleDisplayMode(.inline)
+        .alert("Delete this meal?", isPresented: $confirmingDelete) {
+            Button("Delete meal", role: .destructive) {
+                Task { if await delete() { dismiss() } }
+            }
+            Button("Cancel", role: .cancel) {}
+        }
         .confirmationDialog("Replace your unsaved meal?", isPresented: Binding(get: { pendingAction != nil }, set: { if !$0 { pendingAction = nil } }), titleVisibility: .visible) {
             Button("Replace unsaved meal", role: .destructive) {
                 if let pendingAction { perform(pendingAction) }
@@ -273,7 +281,6 @@ struct SavedMealView: View {
 /// Today's known total, meal count and completeness, read as one VoiceOver element.
 struct TodayCard: View {
     let day: MealDay?
-    @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 48
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
@@ -285,11 +292,10 @@ struct TodayCard: View {
                 if day.isLowerBound {
                     Text("At least")
                         .font(.headline)
-                        .foregroundStyle(TinyLunchStyle.accent)
+                        .foregroundStyle(TinyLunchStyle.brand)
                 }
                 Text(day.totalLabel)
-                    .font(.system(size: amountSize, weight: .semibold, design: .rounded))
-                    .foregroundStyle(TinyLunchStyle.accent)
+                    .display(48)
                     .monospacedDigit()
                     .fixedSize(horizontal: false, vertical: true)
                 Text("^[\(day.meals.count) meal](inflect: true) saved")
@@ -317,7 +323,7 @@ struct TodayCard: View {
                 .fill(TinyLunchStyle.card)
                 .overlay {
                     RoundedRectangle(cornerRadius: 28).fill(LinearGradient(
-                        colors: [TinyLunchStyle.accent.opacity(0.16), TinyLunchStyle.accent.opacity(0.04)],
+                        colors: [TinyLunchStyle.brand.opacity(0.16), TinyLunchStyle.brand.opacity(0.04)],
                         startPoint: .topLeading, endPoint: .bottomTrailing))
                 }
         }
@@ -362,7 +368,7 @@ struct DayHeader: View {
         Text(day.energyLabel)
             .font(.subheadline.weight(.semibold))
             .monospacedDigit()
-            .foregroundStyle(TinyLunchStyle.accent)
+            .foregroundStyle(TinyLunchStyle.brand)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

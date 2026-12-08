@@ -54,7 +54,7 @@ struct WelcomeSheet: View {
                 .background(TinyLunchStyle.paper)
             }
         }
-        .tint(TinyLunchStyle.accent)
+        .tint(TinyLunchStyle.brand)
         .presentationDragIndicator(.visible)
         .onAppear { Task { @MainActor in titleFocused = true } }
     }

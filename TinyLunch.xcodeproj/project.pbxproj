@@ -17,6 +17,7 @@
 		3CB2EC1F6BA4253E0C4F5F20 /* SavedMealEditingTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F8B276291526CFB71F6962BF /* SavedMealEditingTests.swift */; };
 		428C3623DB7ABD45B69EB808 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99108ACA6791B99AB75F75D2 /* Design.swift */; };
 		44AE1198101C011B9B51C4E6 /* NutritionCatalog in Resources */ = {isa = PBXBuildFile; fileRef = 3718352D211DCB7A21A65899 /* NutritionCatalog */; };
+		4F78BC0CCE0C6D29D54276EE /* OFL.txt in Resources */ = {isa = PBXBuildFile; fileRef = 175EFC6C58B316211884938E /* OFL.txt */; };
 		51E17ED2E29B3D12D5B870D7 /* TinyLunchControls.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = FE1D90BC5DCD650DAACA8DD5 /* TinyLunchControls.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		61E9AB842AA4F700CFB7EE30 /* PhotoNoteTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4355328FE6935986B74C4EEA /* PhotoNoteTests.swift */; };
 		6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */; };
@@ -39,6 +40,7 @@
 		BE308A4E9C2E7F44D02B3BF2 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E59D0D1083096D1E5C01C65 /* RootView.swift */; };
 		BF4BBBD44035648FC0636DCA /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCB47565D9881595F2FD272 /* ScreenshotTests.swift */; };
 		D156DF1ACED889B1AB5EDE46 /* Estimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0727B9B884BB2C5F8293A67D /* Estimator.swift */; };
+		E29BFA8AB17B8F945ACE66AF /* BricolageGrotesque-ExtraBold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = 7C18D4C81883E79C6D77BAEE /* BricolageGrotesque-ExtraBold.ttf */; };
 		EEBDFC807F694BAD84269FEB /* MealDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CD7118649301ACD596EECDD /* MealDayTests.swift */; };
 		F67C9B74FCECDB0503E5951D /* TinyLunchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */; };
 		F81FF2FC42B7A8257CB064EA /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */; };
@@ -89,6 +91,7 @@
 		0B06FCD67527770037D776F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
 		13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCatalogTests.swift; sourceTree = "<group>"; };
 		150EF309C2DD9DD6A946C0A2 /* LogMealIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogMealIntent.swift; sourceTree = "<group>"; };
+		175EFC6C58B316211884938E /* OFL.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = OFL.txt; sourceTree = "<group>"; };
 		190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		1C7A0E26BA0D98469D6C749B /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		21280533A6D0AE90A7D88856 /* TinyLunchTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TinyLunchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -110,6 +113,7 @@
 		6CCB47565D9881595F2FD272 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		76F8CD3B0C9EFF9278C36A05 /* Meal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meal.swift; sourceTree = "<group>"; };
+		7C18D4C81883E79C6D77BAEE /* BricolageGrotesque-ExtraBold.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "BricolageGrotesque-ExtraBold.ttf"; sourceTree = "<group>"; };
 		8A1388C1C4C749C47C5AA183 /* MealEstimateMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealEstimateMapping.swift; sourceTree = "<group>"; };
 		99108ACA6791B99AB75F75D2 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
 		9CD7118649301ACD596EECDD /* MealDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealDayTests.swift; sourceTree = "<group>"; };
@@ -164,6 +168,23 @@
 			name = Products;
 			sourceTree = "<group>";
 		};
+		207BA04EB2357113D459FF87 /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+				24244A214B912559852E3961 /* Fonts */,
+			);
+			path = Resources;
+			sourceTree = "<group>";
+		};
+		24244A214B912559852E3961 /* Fonts */ = {
+			isa = PBXGroup;
+			children = (
+				7C18D4C81883E79C6D77BAEE /* BricolageGrotesque-ExtraBold.ttf */,
+				175EFC6C58B316211884938E /* OFL.txt */,
+			);
+			path = Fonts;
+			sourceTree = "<group>";
+		};
 		4C61DDB7D1FC5B7D8CBC5C51 /* TinyLunchControls */ = {
 			isa = PBXGroup;
 			children = (
@@ -197,6 +218,7 @@
 				29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */,
 				6A1023C8EA28D874756C4F0D /* TinyLunchShortcuts.swift */,
 				684A0FB5D3896F42FDF09A3C /* WelcomeSheet.swift */,
+				207BA04EB2357113D459FF87 /* Resources */,
 			);
 			path = TinyLunch;
 			sourceTree = "<group>";
@@ -208,13 +230,6 @@
 				55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */,
 			);
 			path = TinyLunchUITests;
-			sourceTree = "<group>";
-		};
-		"TEMP_9076C061-D9C6-4B8B-B7B0-E9D73A589DE9" /* Resources */ = {
-			isa = PBXGroup;
-			children = (
-			);
-			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -349,8 +364,10 @@
 			buildActionMask = 2147483647;
 			files = (
 				6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */,
+				E29BFA8AB17B8F945ACE66AF /* BricolageGrotesque-ExtraBold.ttf in Resources */,
 				0D94D56A81CDB6BCBFD05186 /* Localizable.xcstrings in Resources */,
 				44AE1198101C011B9B51C4E6 /* NutritionCatalog in Resources */,
+				4F78BC0CCE0C6D29D54276EE /* OFL.txt in Resources */,
 				B7A96A7859E57FE0CE187FC7 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -526,7 +543,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
 				DEVELOPMENT_TEAM = F86KMMECSR;
 				ENABLE_NS_ASSERTIONS = NO;
@@ -564,7 +581,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = TinyLunch/TinyLunch.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = TinyLunch;
 				INFOPLIST_KEY_CFBundleName = TinyLunch;
@@ -652,7 +669,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = TinyLunch/TinyLunch.entitlements;
 				CODE_SIGN_IDENTITY = "iPhone Developer";
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = TinyLunch;
 				INFOPLIST_KEY_CFBundleName = TinyLunch;
@@ -716,7 +733,7 @@
 				CODE_SIGN_IDENTITY = "Apple Development";
 				CODE_SIGN_STYLE = Automatic;
 				COPY_PHASE_STRIP = NO;
-				CURRENT_PROJECT_VERSION = 29;
+				CURRENT_PROJECT_VERSION = 30;
 				DEBUG_INFORMATION_FORMAT = dwarf;
 				DEVELOPMENT_TEAM = F86KMMECSR;
 				ENABLE_STRICT_OBJC_MSGSEND = YES;

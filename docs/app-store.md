@@ -75,7 +75,7 @@ To estimate a meal: allow Camera or pick a photo of food. Analysis uses Apple In
 
 Saved history is local JSON in Application Support. Photos stay in memory and are not written to the archive.
 
-Calories are model estimates. The start screen, review screen, saved-meal detail, and About privacy sheet state that TinyLunch is not a medical device, that figures are estimates only and not medical or dietary advice, and that a person should consult a qualified professional.
+Calories are model estimates. The photo check screen, review screen, saved-meal detail, and About privacy sheet (the lock button on the home screen) state that TinyLunch is not a medical device, that figures are estimates only and not medical or dietary advice, and that a person should consult a qualified professional.
 
 The home screen has small decorative interactions: tap the plate five times for the chef's table, or long-press the TinyLunch wordmark for a toast. These do not affect food estimates. Debug launch arguments for tests and screenshots are compiled out of Release.
 
@@ -107,7 +107,7 @@ These cannot be done from the repo:
 1. App record exists: TinyLunch, Apple ID `6811014228`, bundle `com.rgllm.tinylunch`.
 2. Privacy and support are live at https://tinylunch.engino.pt/privacy. App Privacy publication requires the publisher agreement.
 3. Four 6.9-inch screenshots are uploaded in home, review, history, dark-mode order.
-4. Upload 1.0.0 (26) by pushing the tag `testflight/1.0.0-26`. That runs `.github/workflows/testflight.yml` on `xcode-27` (`workflow_dispatch` is also defined). It selects the release Xcode 27.0 SDK, not the beta toolchains on that image, and targets iPhone only. Existing build 23 was uploaded on 12 September using a beta SDK and declares iPhone and iPad support. Apple rejected it during Add for Review validation. Build 24 was a local iPhone-only archive with Xcode 27.0 (27A266a) and was not the store upload.
+4. Upload a build by pushing a `testflight/1.0.0-<build>` tag; build 29 (`testflight/1.0.0-29`, 12 November 2026) is the latest upload. That runs `.github/workflows/testflight.yml` on `xcode-27` (`workflow_dispatch` is also defined). It selects the release Xcode 27.0 SDK, not the beta toolchains on that image, and targets iPhone only. Existing build 23 was uploaded on 12 September using a beta SDK and declares iPhone and iPad support. Apple rejected it during Add for Review validation. Build 24 was a local iPhone-only archive with Xcode 27.0 (27A266a) and was not the store upload.
 5. Fill all App Review contact fields together, including the phone number supplied by the publisher. The contact fields were not persisted while the phone number was absent.
 6. Publish the Data Not Collected privacy answers after the publisher accepts Apple's declaration.
 7. Re-run Add for Review validation after replacing the build. Leave the final Submit for Review action to Rogério.

@@ -12,13 +12,16 @@ struct RootView: View {
     @AppStorage(WelcomeSheet.dismissedKey) private var welcomeDismissed = false
     @Environment(\.openURL) private var openURL
     var body: some View {
-        TabView(selection: $tab) {
-            Tab("New meal", systemImage: "camera", value: 0) {
+        // The draft and photo live in the model, so only the selected tab needs to exist.
+        Group {
+            if tab == 0 {
                 CaptureView(model: model, showHistory: { tab = 1 }, editorPresented: $editorPresented, welcomePresented: welcomePresented)
+            } else {
+                HistoryView(model: model, startMeal: { tab = 0 })
             }
-            Tab("History", systemImage: "clock", value: 1) { HistoryView(model: model, startMeal: { tab = 0 }) }
         }
-        .tint(TinyLunchStyle.accent)
+        .environment(\.tabSelection, $tab)
+        .tint(TinyLunchStyle.brand)
         .task {
             // A launch to log a meal goes straight to the camera; the welcome waits for a normal launch.
             let launchedForCamera = LaunchRouter.shared.cameraRequested
@@ -53,26 +56,6 @@ struct RootView: View {
     }
 }
 
-/// Column sizes for the New meal screen. The first one that fits above the floating tab bar is used.
-private struct HomeMetrics {
-    var spacing: CGFloat
-    var plate: CGFloat
-    var plateGap: CGFloat
-    var subtitleGap: CGFloat
-    var top: CGFloat
-    var bottom: CGFloat
-    var largeHero: Bool
-    var showsPlate: Bool = true
-
-    static let regular = HomeMetrics(spacing: 24, plate: 250, plateGap: 12, subtitleGap: 8, top: 18, bottom: 20, largeHero: true)
-    static let medium = HomeMetrics(spacing: 16, plate: 180, plateGap: 8, subtitleGap: 6, top: 12, bottom: 16, largeHero: true)
-    static let compact = HomeMetrics(spacing: 10, plate: 120, plateGap: 4, subtitleGap: 4, top: 8, bottom: 12, largeHero: true)
-    static let dense = HomeMetrics(spacing: 4, plate: 64, plateGap: 2, subtitleGap: 2, top: 4, bottom: 8, largeHero: false)
-    /// Used while the availability card is on screen. The plate would push the caption off a short phone.
-    static let card = HomeMetrics(spacing: 10, plate: 0, plateGap: 0, subtitleGap: 4, top: 8, bottom: 12, largeHero: true, showsPlate: false)
-    static let cardDense = HomeMetrics(spacing: 4, plate: 0, plateGap: 0, subtitleGap: 2, top: 4, bottom: 4, largeHero: false, showsPlate: false)
-}
-
 struct CaptureView: View {
     @Bindable var model: AppModel
     var showHistory: () -> Void
@@ -86,7 +69,6 @@ struct CaptureView: View {
     @State private var editorReturnID: UUID?
     @State private var editorWasNewFood = false
     @State private var discard = false
-    @State private var pendingSavedDelete: Meal?
     @State private var privacy = false
     @State private var privacySource = PrivacySource.toolbar
     @State private var toast = false
@@ -110,24 +92,21 @@ struct CaptureView: View {
     private enum CaptureFocus: Hashable { case takePhoto, retake, analyze }
     private enum PrivacySource: Hashable { case toolbar, footer }
 
-    private var fitsHomeAboveTabBar: Bool {
-        model.draft == nil && !typeSize.isAccessibilitySize
-    }
+    /// The most recent saved meal, drawn on the home plate. Never the unsaved draft.
+    private var lastMeal: Meal? { model.historyLoaded ? model.meals.first : nil }
+
+    /// No photo and no draft: the home screen, with its own header instead of a navigation bar.
+    private var isHome: Bool { model.draft == nil && model.image == nil }
 
     var body: some View {
         NavigationStack {
             VStack(spacing: 0) {
                 Group {
-                    if fitsHomeAboveTabBar {
-                        GeometryReader { proxy in
-                            // One column sized to the safe area. Several copies time out the accessibility audit.
-                            ScrollView { homeColumn(homeMetrics(for: proxy.size.height)) }
-                                .clearsFloatingTabBar()
-                                .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
-                        }
+                    if isHome {
+                        homeScreen
                     } else {
                         ScrollViewReader { proxy in
-                            ScrollView { homeColumn(.regular) }
+                            ScrollView { homeColumn }
                                 .clearsFloatingTabBar()
                                 .onChange(of: chipTarget) { _, id in
                                     guard let id else { return }
@@ -140,42 +119,13 @@ struct CaptureView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
-                // At accessibility sizes a pinned bar would cover most of the review, so it scrolls with it.
-                if let meal = model.draft, !typeSize.isAccessibilitySize { saveBar(meal) }
+                if let meal = model.draft { saveBar(meal) }
             }
+            .pillTabBar()
             .tinylunchPaper()
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar(editing == nil ? .visible : .hidden, for: .tabBar)
-            .toolbar {
-                if model.draft != nil || model.image != nil || !typeSize.isAccessibilitySize {
-                    ToolbarItem(placement: .topBarTrailing) {
-                        if model.draft != nil || model.image != nil {
-                            Button { discard = true } label: {
-                                if typeSize.isAccessibilitySize {
-                                    Image(systemName: "arrow.counterclockwise")
-                                        .frame(minWidth: 44, minHeight: 44)
-                                        .contentShape(Rectangle())
-                                } else {
-                                    Label("Start over", systemImage: "arrow.counterclockwise")
-                                }
-                            }
-                            .accessibilityLabel("Start over")
-                            .accessibilityHint("Discards this unsaved meal.")
-                            .disabled(model.saving)
-                        } else {
-                            aboutPrivacyButton
-                        }
-                    }
-                }
-            }
+            .toolbar(.hidden, for: .navigationBar)
             .confirmationDialog(model.isEditingSavedMeal ? "Discard these changes?" : "Discard this unsaved meal?", isPresented: $discard, titleVisibility: .visible) {
                 Button("Discard", role: .destructive) { model.reset() }
-            }
-            .confirmationDialog("Delete this meal?", isPresented: Binding(get: { pendingSavedDelete != nil }, set: { if !$0 { pendingSavedDelete = nil } }), titleVisibility: .visible) {
-                Button("Delete meal", role: .destructive) {
-                    if let meal = pendingSavedDelete { Task { await model.delete(meal) } }
-                    pendingSavedDelete = nil
-                }
             }
             .sheet(item: $editing, onDismiss: {
                 editorPresented = false
@@ -219,9 +169,15 @@ struct CaptureView: View {
             }
             .sensoryFeedback(.success, trigger: model.savedNotice) { _, saved in saved }
             .sensoryFeedback(.selection, trigger: toast)
+            .sensoryFeedback(trigger: model.draft?.items.count) { old, new in
+                guard let old, let new, new < old else { return nil }
+                return .impact(weight: .light)
+            }
+            #if DEBUG
             .onAppear {
                 if ProcessInfo.processInfo.arguments.contains("--show-toast") { toast = true }
             }
+            #endif
             .onChange(of: model.savedNotice) { _, saved in
                 guard saved else { return }
                 Task { @MainActor in savedFocused = true }
@@ -340,52 +296,166 @@ struct CaptureView: View {
         }
     }
 
-    private func homeMetrics(for height: CGFloat) -> HomeMetrics {
-        let blocked = !model.modelAvailability.allowsPhotoAnalysis
-        if blocked {
-            return height >= 820 ? .card : .cardDense
+    /// The home screen: header, the plate with the last saved meal, and the capture buttons resting above the tab bar.
+    private var homeScreen: some View {
+        GeometryReader { proxy in
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    header
+                    // Saving works without Apple Intelligence (edits, Log again, catalog foods), so it is always acknowledged.
+                    if model.savedNotice, let saved = model.savedMeal {
+                        savedNotice(saved).padding(.top, 24)
+                    }
+                    if !model.modelAvailability.allowsPhotoAnalysis {
+                        availabilityCard.padding(.top, 16)
+                        Text(preparationExplanation)
+                            .font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 16)
+                            .accessibilityIdentifier("preparePhotoExplanation")
+                    } else if !model.savedNotice || model.savedMeal == nil {
+                        if !typeSize.isAccessibilitySize { PlateHero(meal: lastMeal).padding(.top, 12) }
+                        Label(mealtime.title, systemImage: mealtime.symbol)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(TinyLunchStyle.brand)
+                            .padding(.top, 16)
+                        Text("What’s on your plate?")
+                            .display(46)
+                            .tracking(-0.9)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .padding(.top, 4)
+                            .accessibilityAddTraits(.isHeader)
+                            .accessibilityFocused($heroFocused)
+                        if let lastMeal {
+                            LastPlateStats(meal: lastMeal).padding(.top, 18)
+                        } else {
+                            Text("Take or choose a food photo, then check the foods and portions before saving.")
+                                .font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .padding(.top, 12)
+                        }
+                    }
+                    Spacer(minLength: 24)
+                    if model.busy || model.importing { activityRow.padding(.bottom, 12) }
+                    captureButtons
+                }
+                .padding(.horizontal, 24)
+                .padding(.top, 8)
+                .padding(.bottom, 16)
+                .frame(minHeight: proxy.size.height, alignment: .top)
+            }
+            .scrollBounceBehavior(.basedOnSize)
         }
-        if height >= 900 { return .regular }
-        if height >= 800 { return .medium }
-        if height >= 600 { return .compact }
-        return .dense
     }
 
-    private func homeColumn(_ metrics: HomeMetrics) -> some View {
-        VStack(spacing: metrics.spacing) {
-            if typeSize.isAccessibilitySize {
-                HStack(alignment: .center, spacing: 12) {
-                    wordmark(resistsCompression: false)
-                    if model.draft == nil && model.image == nil {
-                        aboutPrivacyButton
-                            .frame(minWidth: 44, minHeight: 44)
-                    }
-                }
-            } else {
-                wordmark(resistsCompression: true)
+    /// Take photo and Choose photo side by side, stacked at accessibility sizes.
+    private var captureButtons: some View {
+        let row = typeSize.isAccessibilitySize ? AnyLayout(VStackLayout(spacing: 4)) : AnyLayout(HStackLayout(spacing: 8))
+        return row {
+            Button { Task { await openCamera() } } label: {
+                AccessibleActionLabel(title: "Take photo", systemImage: "camera.fill")
             }
+            .buttonStyle(PrimaryAction(prominent: model.modelAvailability.allowsPhotoAnalysis && !model.savedNotice))
+            .disabled(model.busy || model.importing)
+            .accessibilityLabel("Take photo")
+            .accessibilityHint("Opens the camera to photograph a meal.")
+            .accessibilityFocused($captureFocus, equals: .takePhoto)
+            // PhotosPicker's label closure is nonisolated, so it reads the type size captured here.
+            let stacked = typeSize.isAccessibilitySize
+            PhotosPicker(selection: $selection, matching: .images) {
+                Text("Choose photo")
+                    .font(.headline)
+                    .foregroundStyle(TinyLunchStyle.brand)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: !stacked, vertical: true)
+                    .frame(maxWidth: stacked ? .infinity : nil, minHeight: 58)
+                    .padding(.horizontal, 12)
+                    .contentShape(Rectangle())
+            }
+            .disabled(model.busy || model.importing)
+            .accessibilityLabel("Choose photo")
+            .accessibilityHint("Selects one photo from your library.")
+        }
+    }
+
+    private static let signOffs: [LocalizedStringKey] = ["Bon appétit.", "Plate noted.", "Saved, crumbs and all.", "Tucked away on this iPhone."]
+
+    /// A mealtime greeting for the home heading. Playful only: it never suggests what or when to eat.
+    private var mealtime: (title: LocalizedStringKey, symbol: String) {
+        switch Calendar.current.component(.hour, from: .now) {
+        case 5..<11: ("Breakfast o’clock", "sun.horizon")
+        case 11..<15: ("Lunchtime", "sun.max")
+        case 15..<18: ("Snack o’clock", "cup.and.saucer")
+        case 18..<22: ("Dinnertime", "fork.knife")
+        default: ("Late-night bite", "moon.stars")
+        }
+    }
+
+    private func savedNotice(_ saved: Meal) -> some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Label(model.savedWasEdit ? "Changes saved" : "Meal saved", systemImage: "checkmark.circle.fill")
+                .display(34, relativeTo: .largeTitle)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityFocused($savedFocused)
+                .accessibilityIdentifier("savedNoticeTitle")
+                .overlay { FoodBurst() }
+            Text(Self.signOffs[abs(saved.id.hashValue) % Self.signOffs.count])
+                .font(.headline)
+                .foregroundStyle(TinyLunchStyle.brand)
+            Text(saved.title).font(.headline)
+                .fixedSize(horizontal: false, vertical: true)
+                .accessibilityIdentifier("savedMealTitle")
+            Text(saved.isIncomplete ? "Known foods subtotal" : "Estimated meal total")
+                .font(.subheadline).foregroundStyle(.secondary)
+            Text(saved.calorieLabel).display(28, relativeTo: .title, color: TinyLunchStyle.ink).monospacedDigit()
+                .accessibilityLabel(saved.spokenEnergy)
+            if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
+            Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
+            if let message = model.health.message {
+                IconLabel(title: "\(message)", systemImage: "heart.text.square")
+                    .font(.subheadline)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                    .accessibilityIdentifier("healthMessage")
+            }
+            NavigationLink {
+                SavedMealView(meal: saved, hasUnsavedMeal: false,
+                              logAgain: { model.logAgain(saved) },
+                              edit: { model.edit(saved) },
+                              delete: { await model.delete(saved) })
+            } label: {
+                AccessibleActionLabel(title: "View saved meal", systemImage: "list.bullet.rectangle")
+            }
+            .buttonStyle(PrimaryAction())
+            .accessibilityIdentifier("viewSavedMeal")
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    /// A photo or a draft: the photo check or the review, under the navigation bar's Start over.
+    private var homeColumn: some View {
+        VStack(spacing: 24) {
+            header
             if !model.modelAvailability.allowsPhotoAnalysis {
                 availabilityCard
             }
             if let meal = model.draft {
                 review(meal)
             } else {
-                captureContent(metrics)
+                captureContent
             }
         }
         .padding(.horizontal, 24)
-        .padding(.top, metrics.top)
-        .padding(.bottom, metrics.bottom)
+        .padding(.top, 8)
+        .padding(.bottom, 20)
         .frame(maxWidth: .infinity, alignment: .top)
     }
 
-    private func captureContent(_ metrics: HomeMetrics) -> some View {
-        let hasImage = model.image != nil
-        return VStack(spacing: metrics.spacing) {
+    private var captureContent: some View {
+        VStack(spacing: 24) {
             if let image = model.image {
                 VStack(alignment: .leading, spacing: 14) {
                     Text("Check your photo")
-                        .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                        .display()
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                         .accessibilityFocused($heroFocused)
@@ -399,54 +469,6 @@ struct CaptureView: View {
                         .accessibilityAddTraits(.isImage)
                     photoNoteField
                 }
-            } else if model.savedNotice, let saved = model.savedMeal {
-                VStack(alignment: .leading, spacing: 12) {
-                    Label(model.savedWasEdit ? "Changes saved" : "Meal saved", systemImage: "checkmark.circle.fill")
-                        .font(.title2.weight(.semibold))
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($savedFocused)
-                    Text(saved.title).font(.headline)
-                        .fixedSize(horizontal: false, vertical: true)
-                        .accessibilityIdentifier("savedMealTitle")
-                    Text(saved.isIncomplete ? "Known foods subtotal" : "Estimated meal total")
-                        .font(.subheadline).foregroundStyle(.secondary)
-                    Text(saved.calorieLabel).font(.title2.weight(.semibold)).monospacedDigit()
-                        .accessibilityLabel(saved.spokenEnergy)
-                    if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
-                    Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
-                    if let message = model.health.message {
-                        IconLabel(title: "\(message)", systemImage: "heart.text.square")
-                            .font(.subheadline)
-                            .foregroundStyle(TinyLunchStyle.ink)
-                            .accessibilityIdentifier("healthMessage")
-                    }
-                    NavigationLink {
-                        SavedMealView(meal: saved, hasUnsavedMeal: false,
-                                      logAgain: { model.logAgain(saved) },
-                                      edit: { model.edit(saved) },
-                                      delete: { pendingSavedDelete = saved })
-                    } label: {
-                        AccessibleActionLabel(title: "View saved meal", systemImage: "list.bullet.rectangle")
-                    }
-                    .buttonStyle(PrimaryAction())
-                    .accessibilityIdentifier("viewSavedMeal")
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            } else if model.modelAvailability.allowsPhotoAnalysis {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text("Estimate your meal")
-                        .font(.system(metrics.largeHero ? .largeTitle : .title, design: .rounded, weight: .bold))
-                        .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .accessibilityAddTraits(.isHeader)
-                        .accessibilityFocused($heroFocused)
-                    Text("Take or choose a food photo, then check the foods and portions before saving.")
-                        .font(.subheadline).foregroundStyle(TinyLunchStyle.ink).padding(.top, metrics.subtitleGap)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if metrics.showsPlate && !typeSize.isAccessibilitySize {
-                        EmojiPlate(height: metrics.plate).padding(.top, metrics.plateGap).frame(maxWidth: .infinity)
-                    }
-                }
             }
 
             if !model.modelAvailability.allowsPhotoAnalysis {
@@ -459,51 +481,38 @@ struct CaptureView: View {
 
             VStack(spacing: 12) {
                 if model.busy || model.importing { activityRow }
-                if model.image != nil {
-                    Button { model.analyze() } label: {
-                        AccessibleActionLabel(title: "Analyze meal", systemImage: "sparkles")
-                    }
-                    .buttonStyle(PrimaryAction(prominent: model.modelAvailability.allowsPhotoAnalysis))
-                    .disabled(!model.modelAvailability.allowsPhotoAnalysis || model.busy || model.importing)
-                    .accessibilityLabel("Analyze meal")
-                    .accessibilityHint(model.modelAvailability.allowsPhotoAnalysis ? "Estimates this meal on your iPhone." : model.modelAvailability.explanation)
-                    .accessibilityFocused($captureFocus, equals: .analyze)
-                } else {
-                    Button { Task { await openCamera() } } label: {
-                        AccessibleActionLabel(title: "Take photo", systemImage: "camera.fill")
-                    }
-                    .buttonStyle(PrimaryAction(prominent: model.modelAvailability.allowsPhotoAnalysis && !model.savedNotice))
-                    .disabled(model.busy || model.importing)
-                    .accessibilityLabel("Take photo")
-                    .accessibilityHint("Opens the camera to photograph a meal.")
-                    .accessibilityFocused($captureFocus, equals: .takePhoto)
+                Button { model.analyze() } label: {
+                    AccessibleActionLabel(title: "Analyze meal", systemImage: "sparkles")
                 }
+                .buttonStyle(PrimaryAction(prominent: model.modelAvailability.allowsPhotoAnalysis))
+                .disabled(!model.modelAvailability.allowsPhotoAnalysis || model.busy || model.importing)
+                .accessibilityLabel("Analyze meal")
+                .accessibilityHint(model.modelAvailability.allowsPhotoAnalysis ? "Estimates this meal on your iPhone." : model.modelAvailability.explanation)
+                .accessibilityFocused($captureFocus, equals: .analyze)
+                let pickerLabel = AccessibleActionLabel(title: "Replace photo", systemImage: "photo.on.rectangle")
                 PhotosPicker(selection: $selection, matching: .images) {
-                    AccessibleActionLabel(title: hasImage ? "Replace photo" : "Choose photo", systemImage: "photo.on.rectangle")
+                    pickerLabel
                         .font(.headline)
                         .frame(maxWidth: .infinity, minHeight: 52)
-                        .background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 22))
+                        .background(TinyLunchStyle.card, in: Capsule())
                 }
                 .disabled(model.busy || model.importing)
-                .accessibilityLabel(hasImage ? "Replace photo" : "Choose photo")
-                .accessibilityHint(hasImage ? "Selects a different photo." : "Selects one photo from your library.")
-                if model.image != nil {
-                    Button { Task { await openCamera() } } label: {
-                        Text("Retake photo")
-                            .font(.headline)
-                            .multilineTextAlignment(.center)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44)
-                    }
-                    .disabled(model.busy || model.importing)
-                    .accessibilityHint("Opens the camera to replace this photo.")
-                    .accessibilityFocused($captureFocus, equals: .retake)
+                .accessibilityLabel("Replace photo")
+                .accessibilityHint("Selects a different photo.")
+                Button { Task { await openCamera() } } label: {
+                    Text("Retake photo")
+                        .font(.headline)
+                        .multilineTextAlignment(.center)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                 }
+                .disabled(model.busy || model.importing)
+                .accessibilityHint("Opens the camera to replace this photo.")
+                .accessibilityFocused($captureFocus, equals: .retake)
             }
 
             MedicalDisclaimer(prominent: false)
 
-            if typeSize.isAccessibilitySize && model.modelAvailability.allowsPhotoAnalysis && model.image == nil && !model.savedNotice { EmojiPlate() }
             Button {
                 privacySource = .footer
                 privacy = true
@@ -528,7 +537,7 @@ struct CaptureView: View {
         VStack(alignment: .leading, spacing: 24) {
             VStack(alignment: .leading, spacing: 6) {
                 Text(model.isEditingSavedMeal ? "Edit saved meal" : "Let’s take a look.")
-                    .font(.system(.largeTitle, design: .rounded, weight: .bold))
+                    .display()
                     .fixedSize(horizontal: false, vertical: true)
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityFocused($reviewHeadingFocused)
@@ -547,12 +556,12 @@ struct CaptureView: View {
                     .background(TinyLunchStyle.soft.opacity(0.3), in: RoundedRectangle(cornerRadius: 16))
                     .accessibilityIdentifier("draftNote")
             }
-            MealSummary(meal: meal)
+            MealSummary(meal: meal).popIn()
             MedicalDisclaimer(prominent: false)
             if typeSize.isAccessibilitySize {
                 VStack(alignment: .leading, spacing: 4) {
                     Text("On your plate")
-                        .font(.system(.title3, design: .rounded, weight: .bold))
+                        .display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityAddTraits(.isHeader)
                     Text("\(meal.items.count) items")
@@ -561,7 +570,7 @@ struct CaptureView: View {
                 }
             } else {
                 HStack {
-                    Text("On your plate").font(.system(.title3, design: .rounded, weight: .bold))
+                    Text("On your plate").display(22, relativeTo: .title3, color: TinyLunchStyle.ink)
                         .accessibilityAddTraits(.isHeader)
                     Spacer()
                     Text("\(meal.items.count) items").font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
@@ -603,16 +612,17 @@ struct CaptureView: View {
                         .accessibilityHint("Correct or remove this food.")
                         .accessibilityIdentifier("foodOptions-\(item.name)")
                     }.padding(.vertical, 16).disabled(model.busy || model.saving)
-                        .overlay {
-                            // An outline: food rows draw an opaque card behind their text.
-                            RoundedRectangle(cornerRadius: 14)
-                                .strokeBorder(TinyLunchStyle.accent, lineWidth: 2)
-                                .padding(.horizontal, -10)
-                                .opacity(chipTarget == item.id ? 1 : 0)
-                                .allowsHitTesting(false)
-                                .accessibilityHidden(true)
-                        }
-                        .id(Self.rowScrollID(item.id))
+                    .popIn(delay: 0.15 + 0.08 * Double(meal.items.firstIndex { $0.id == item.id } ?? 0))
+                    .overlay {
+                        // An outline: food rows draw an opaque card behind their text.
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(TinyLunchStyle.brand, lineWidth: 2)
+                            .padding(.horizontal, -10)
+                            .opacity(chipTarget == item.id ? 1 : 0)
+                            .allowsHitTesting(false)
+                            .accessibilityHidden(true)
+                    }
+                    .id(Self.rowScrollID(item.id))
                     if item.id != meal.items.last?.id { Divider() }
                 }
                 if meal.items.isEmpty {
@@ -633,12 +643,11 @@ struct CaptureView: View {
                 .accessibilityLabel("Add food")
                 .accessibilityHint("Adds a food using the local catalog or an on-device model estimate.")
                 .accessibilityFocused($addFoodFocused)
-            }.padding(.horizontal, 18).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 26))
+            }.padding(.horizontal, 18).background(TinyLunchStyle.card, in: RoundedRectangle(cornerRadius: 28))
             Text("Tap a food to correct it. Portions are suggestions until you confirm them.")
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)
-            if typeSize.isAccessibilitySize { saveControls(meal) }
         }
     }
 
@@ -670,23 +679,19 @@ struct CaptureView: View {
     }
 
     private func saveBar(_ meal: Meal) -> some View {
+        // The bar stays pinned, so at accessibility sizes it keeps only the action and a capped
+        // type size. The summary card above already reads the total and its completeness.
         VStack(spacing: 8) {
-            ViewThatFits(in: .horizontal) {
-                HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).monospacedDigit().font(.headline) }
-                VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).monospacedDigit().font(.headline) }.frame(maxWidth: .infinity, alignment: .leading)
+            if !typeSize.isAccessibilitySize {
+                ViewThatFits(in: .horizontal) {
+                    HStack { saveEstimateLabel(meal); Spacer(); Text(meal.calorieLabel).display(22, relativeTo: .headline, color: TinyLunchStyle.ink).monospacedDigit() }
+                    VStack(alignment: .leading, spacing: 4) { saveEstimateLabel(meal); Text(meal.calorieLabel).display(22, relativeTo: .headline, color: TinyLunchStyle.ink).monospacedDigit() }.frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
-            saveControls(meal)
-        }.padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
-            .background(TinyLunchStyle.paper)
-            .overlay(alignment: .top) { Divider() }
-    }
-
-    private func saveControls(_ meal: Meal) -> some View {
-        VStack(spacing: 8) {
             Button { Task { await model.save() } } label: {
                 HStack(alignment: .center, spacing: 8) {
                     if model.saving {
-                        ProgressView().tint(.white).accessibilityHidden(true)
+                        ProgressView().tint(TinyLunchStyle.onBrand).accessibilityHidden(true)
                     }
                     Text(model.saving ? "Saving…" : model.isEditingSavedMeal ? "Save changes" : "Save meal")
                         .multilineTextAlignment(typeSize.isAccessibilitySize ? .center : .leading)
@@ -701,11 +706,17 @@ struct CaptureView: View {
                 .accessibilityIdentifier("saveMeal")
                 .accessibilityLabel(model.saving ? "Saving meal" : model.isEditingSavedMeal ? "Save changes" : "Save meal")
                 .accessibilityHint("Saves meal details on this iPhone. The photo is not saved.")
-            Text("Only the details. Never the photo.")
-                .font(.caption).foregroundStyle(TinyLunchStyle.ink)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
+            if !typeSize.isAccessibilitySize {
+                Text("Only the details. Never the photo.")
+                    .font(.caption).foregroundStyle(TinyLunchStyle.ink)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
+        .dynamicTypeSize(...DynamicTypeSize.accessibility1)
+        .padding(.horizontal, 24).padding(.top, 14).padding(.bottom, 10)
+            .background(TinyLunchStyle.paper)
+            .overlay(alignment: .top) { Divider() }
     }
 
     private func saveEstimateLabel(_ meal: Meal) -> some View {
@@ -714,34 +725,53 @@ struct CaptureView: View {
             .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// The wordmark row every capture screen opens with, in place of a navigation bar.
+    /// Home offers privacy details; a photo or draft offers Start over.
+    private var header: some View {
+        HStack(spacing: 12) {
+            wordmark
+            Spacer(minLength: 0)
+            if isHome {
+                aboutPrivacyButton
+            } else {
+                Button { discard = true } label: { headerIcon("arrow.counterclockwise") }
+                    .buttonStyle(.plain)
+                    .disabled(model.saving)
+                    .accessibilityLabel("Start over")
+                    .accessibilityHint("Discards this unsaved meal.")
+            }
+        }
+    }
+
+    private func headerIcon(_ systemImage: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.body.weight(.semibold))
+            .foregroundStyle(TinyLunchStyle.brand)
+            .frame(width: 44, height: 44)
+            .background(TinyLunchStyle.soft, in: Circle())
+            .contentShape(Circle())
+    }
+
     private var aboutPrivacyButton: some View {
         Button {
             privacySource = .toolbar
             privacy = true
         } label: {
-            if typeSize.isAccessibilitySize {
-                Image(systemName: "lock.iphone")
-                    .frame(width: 44, height: 44)
-                    .contentShape(Rectangle())
-            } else {
-                Label("About privacy", systemImage: "lock.iphone")
-            }
+            headerIcon("lock")
         }
+        .buttonStyle(.plain)
         .accessibilityLabel("About privacy")
         .accessibilityHint("Shows how TinyLunch stays on your iPhone and that it is not a medical device.")
         .accessibilityIdentifier("aboutPrivacy")
         .accessibilityFocused($privacyReturnFocus, equals: .toolbar)
     }
 
-    private func wordmark(resistsCompression: Bool) -> some View {
+    private var wordmark: some View {
         Text("TinyLunch")
-            .font(.system(.title, design: .rounded, weight: .bold))
-            .tracking(typeSize >= .xxxLarge ? 0 : -1.5)
-            .foregroundStyle(TinyLunchStyle.accent)
+            .display(22, relativeTo: .title2)
             .lineLimit(1)
-            .minimumScaleFactor(typeSize.isAccessibilitySize ? 0.5 : 1)
-            .fixedSize(horizontal: resistsCompression, vertical: false)
-            .frame(maxWidth: resistsCompression ? nil : .infinity, minHeight: 44, alignment: .leading)
+            .minimumScaleFactor(0.5)
+            .frame(minHeight: 44, alignment: .leading)
             .contentShape(Rectangle())
             .onLongPressGesture(minimumDuration: 0.8) { toast = true }
             .accessibilityLabel("TinyLunch")
@@ -754,14 +784,17 @@ struct CaptureView: View {
     private var activityRow: some View {
         let status = model.importing ? "Importing photo…" : "Estimating on your iPhone…"
         return HStack(alignment: .center, spacing: 16) {
-            ProgressView().accessibilityHidden(true)
-            Text(status)
-                .font(.subheadline)
-                .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .accessibilityAddTraits(.updatesFrequently)
-                .accessibilityFocused($activityFocused)
-                .accessibilityIdentifier("analysisActivity")
+            SpinningPlate()
+            VStack(alignment: .leading, spacing: 2) {
+                Text(status)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityAddTraits(.updatesFrequently)
+                    .accessibilityFocused($activityFocused)
+                    .accessibilityIdentifier("analysisActivity")
+                if !model.importing { KitchenChatter() }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
             Button("Cancel") { model.cancel() }
                 .font(.subheadline.weight(.semibold))
                 .frame(minWidth: 44, minHeight: 44)
@@ -868,7 +901,7 @@ struct AnalysisAvailabilityCard: View {
     private var actionButtons: some View {
         if let action = state.primaryAction, includes(action) {
             if emphasizesRecovery {
-                button(action).buttonStyle(.borderedProminent)
+                button(action).buttonStyle(.borderedProminent).buttonBorderShape(.capsule)
             } else {
                 button(action).buttonStyle(.borderless)
             }

@@ -40,7 +40,7 @@ These are reversible implementation choices, not additional requirements approve
 
 Do this before building the full interface or committing to a deployment target.
 
-On 8 September 2026, Xcode 27.0 (build 27A5252f) on this machine ships the iOS 27.0 SDK. Its FoundationModels Swift interface exposes `Attachment` and `LanguageModelCapabilities.Capability.vision`, both annotated for iOS 27.0. Xcode 26.6, build 17F113, and the iOS 26.5 SDK still do not. Online documentation alone does not establish that the API works on a given phone. Building TinyLunch currently requires this beta Xcode; tell Rogério before treating that as a release constraint he has accepted.
+On 8 September 2026, Xcode 27.0 (build 27A5252f) on this machine ships the iOS 27.0 SDK. Its FoundationModels Swift interface exposes `Attachment` and `LanguageModelCapabilities.Capability.vision`, both annotated for iOS 27.0. Xcode 26.6, build 17F113, and the iOS 26.5 SDK still do not. Online documentation alone does not establish that the API works on a given phone. On 28 November 2026 this machine has the release Xcode 27.2 (27B52) with the iOS 27.2 SDK, so building no longer depends on beta tooling. TestFlight builds 27 to 29 were archived on CI with the release Xcode 27.0 SDK.
 
 1. Inspect the selected Xcode SDK, the availability annotations for the image-input APIs, release status, and Apple's current documentation.
 2. Build a small proof of concept that sends a real food image to the explicit on-device `SystemLanguageModel` and obtains structured food candidates.
