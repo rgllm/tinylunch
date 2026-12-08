@@ -26,6 +26,8 @@ final class AppModel {
     var saving = false
     var importing = false
     var historyLoaded = false
+    /// True once availability has been read; until then `modelAvailability` is only a default.
+    private(set) var availabilityChecked = false
     var savedNotice = false
     private let estimator: any FoodEstimating
     let catalog: NutritionCatalog
@@ -42,6 +44,7 @@ final class AppModel {
     func refresh() async {
         if issue?.cause == .history { issue = nil }
         modelAvailability = await estimator.availability()
+        availabilityChecked = true
         do {
             #if DEBUG
             if ProcessInfo.processInfo.arguments.contains("--marketing-history") {

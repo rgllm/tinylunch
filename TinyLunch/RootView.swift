@@ -14,14 +14,19 @@ struct RootView: View {
     var body: some View {
         TabView(selection: $tab) {
             Tab("New meal", systemImage: "camera", value: 0) {
-                CaptureView(model: model, showHistory: { tab = 1 }, editorPresented: $editorPresented)
+                CaptureView(model: model, showHistory: { tab = 1 }, editorPresented: $editorPresented, welcomePresented: welcomePresented)
             }
             Tab("History", systemImage: "clock", value: 1) { HistoryView(model: model, startMeal: { tab = 0 }) }
         }
         .tint(TinyLunchStyle.accent)
         .task {
+            // A launch to log a meal goes straight to the camera; the welcome waits for a normal launch.
+            let launchedForCamera = LaunchRouter.shared.cameraRequested
             await model.refresh()
-            if !welcomeDismissed { welcomePresented = true }
+            if !welcomeDismissed && !launchedForCamera { welcomePresented = true }
+        }
+        .onChange(of: LaunchRouter.shared.cameraRequested, initial: true) { _, requested in
+            if requested { tab = 0 }
         }
         .sheet(isPresented: $welcomePresented, onDismiss: { welcomeDismissed = true }) {
             WelcomeSheet(
@@ -72,6 +77,7 @@ struct CaptureView: View {
     @Bindable var model: AppModel
     var showHistory: () -> Void
     @Binding var editorPresented: Bool
+    var welcomePresented: Bool
     @State private var selection: PhotosPickerItem?
     @State private var camera = false
     @State private var cameraDidCapture = false
@@ -196,6 +202,8 @@ struct CaptureView: View {
             .sheet(isPresented: $toast, onDismiss: {
                 Task { @MainActor in wordmarkFocused = true }
             }) { SurpriseSheet(kind: .toast) }
+            .onChange(of: LaunchRouter.shared.cameraRequested, initial: true) { handleCameraRequest() }
+            .onChange(of: model.availabilityChecked) { handleCameraRequest() }
             .fullScreenCover(isPresented: $camera, onDismiss: restoreCaptureFocus) {
                 CameraView { image in
                     cameraDidCapture = true
@@ -778,6 +786,18 @@ struct CaptureView: View {
     private func openSystemSettings() {
         guard let url = URL(string: UIApplication.openSettingsURLString) else { return }
         openURL(url)
+    }
+
+    /// "Log a meal" from Siri, Spotlight or a control. Waits for the first availability check.
+    private func handleCameraRequest() {
+        let router = LaunchRouter.shared
+        guard router.cameraRequested, model.availabilityChecked else { return }
+        router.cameraRequested = false
+        let sheetShown = editing != nil || privacy || toast || discard || welcomePresented
+        guard LaunchRouter.opensCamera(analysisReady: model.modelAvailability.allowsPhotoAnalysis,
+                                       hasUnsavedMeal: model.draft != nil || model.image != nil,
+                                       sheetShown: sheetShown) else { return }
+        Task { await openCamera() }
     }
 
     private func openCamera() async {
