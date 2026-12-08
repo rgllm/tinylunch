@@ -8,6 +8,9 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var tab = 0
     @State private var editorPresented = false
+    @State private var welcomePresented = false
+    @AppStorage(WelcomeSheet.dismissedKey) private var welcomeDismissed = false
+    @Environment(\.openURL) private var openURL
     var body: some View {
         TabView(selection: $tab) {
             Tab("New meal", systemImage: "camera", value: 0) {
@@ -16,7 +19,18 @@ struct RootView: View {
             Tab("History", systemImage: "clock", value: 1) { HistoryView(model: model, startMeal: { tab = 0 }) }
         }
         .tint(TinyLunchStyle.accent)
-        .task { await model.refresh() }
+        .task {
+            await model.refresh()
+            if !welcomeDismissed { welcomePresented = true }
+        }
+        .sheet(isPresented: $welcomePresented, onDismiss: { welcomeDismissed = true }) {
+            WelcomeSheet(
+                availability: model.modelAvailability,
+                retry: { Task { await model.refresh() } },
+                openSettings: { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } },
+                openHistory: { tab = 1 }
+            )
+        }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await model.refresh() } }
         }

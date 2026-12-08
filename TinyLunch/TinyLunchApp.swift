@@ -11,6 +11,12 @@ struct TinyLunchApp: App {
         if args.contains("--ui-testing") {
             directory = URL.temporaryDirectory.appendingPathComponent("TinyLunchUITests", isDirectory: true)
             if args.contains("--reset-history") { try? FileManager.default.removeItem(at: directory) }
+            // Tests skip the first-launch sheet unless they ask for it or check its persistence.
+            if args.contains("--show-welcome") {
+                UserDefaults.standard.set(false, forKey: WelcomeSheet.dismissedKey)
+            } else if !args.contains("--keep-welcome-state") {
+                UserDefaults.standard.set(true, forKey: WelcomeSheet.dismissedKey)
+            }
         }
         if args.contains("--analysis-unavailable") {
             estimator = UnavailableEstimator()

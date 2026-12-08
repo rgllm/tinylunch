@@ -23,6 +23,7 @@
 		9A14F046C9FEB5075E33BB3C /* AnalysisAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB3C6323467812D38BB1972F /* AnalysisAvailabilityTests.swift */; };
 		9B88CB2B68034DFBFC8D22C9 /* MealDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252A220403849F27C83D0D6E /* MealDay.swift */; };
 		A21D86756F425C301B125599 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE78469864BF30B2B0F388E1 /* CameraView.swift */; };
+		A409E79353629C5AB9B735B4 /* WelcomeSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 684A0FB5D3896F42FDF09A3C /* WelcomeSheet.swift */; };
 		AC8A74BF6B54467B87FCA857 /* Meal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F8CD3B0C9EFF9278C36A05 /* Meal.swift */; };
 		B50119E26F2FB9AF1CA9C65A /* NutritionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA13D41E43FBDFE5B9BDDA4 /* NutritionCatalog.swift */; };
 		B7A96A7859E57FE0CE187FC7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */; };
@@ -68,6 +69,7 @@
 		56E24760B588EEC1B33C12DD /* TinyLunchUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TinyLunchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		5EBEAD6E04AA36278BFAB289 /* HistoryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HistoryView.swift; sourceTree = "<group>"; };
 		650350A2620F6983B1CBE47E /* TinyLunchTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyLunchTests.swift; sourceTree = "<group>"; };
+		684A0FB5D3896F42FDF09A3C /* WelcomeSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WelcomeSheet.swift; sourceTree = "<group>"; };
 		6CCB47565D9881595F2FD272 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		76F8CD3B0C9EFF9278C36A05 /* Meal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meal.swift; sourceTree = "<group>"; };
@@ -136,6 +138,7 @@
 				7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */,
 				9E59D0D1083096D1E5C01C65 /* RootView.swift */,
 				29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */,
+				684A0FB5D3896F42FDF09A3C /* WelcomeSheet.swift */,
 			);
 			path = TinyLunch;
 			sourceTree = "<group>";
@@ -149,7 +152,7 @@
 			path = TinyLunchUITests;
 			sourceTree = "<group>";
 		};
-		"TEMP_0DE99BC8-AA72-4BCB-9A62-989C0EFD4DD3" /* Resources */ = {
+		"TEMP_52C2E700-FD53-470B-B9CD-12EE5DC125A3" /* Resources */ = {
 			isa = PBXGroup;
 			children = (
 			);
@@ -299,6 +302,7 @@
 				B50119E26F2FB9AF1CA9C65A /* NutritionCatalog.swift in Sources */,
 				BE308A4E9C2E7F44D02B3BF2 /* RootView.swift in Sources */,
 				F67C9B74FCECDB0503E5951D /* TinyLunchApp.swift in Sources */,
+				A409E79353629C5AB9B735B4 /* WelcomeSheet.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
