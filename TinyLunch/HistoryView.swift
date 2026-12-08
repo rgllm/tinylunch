@@ -20,46 +20,16 @@ struct HistoryView: View {
                         .frame(width: proxy.size.width, height: proxy.size.height, alignment: .top)
                     }
                 } else {
+                    let days = MealDay.group(model.meals)
                     List {
                         Section {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Your saved meals, just as you left them.")
-                                    .font(.subheadline).foregroundStyle(TinyLunchStyle.ink)
-                                    .fixedSize(horizontal: false, vertical: true)
-                            }.padding(.vertical, 12)
-                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 10, trailing: 0))
-                        Section {
-                            ForEach(model.meals) { meal in
-                                NavigationLink { SavedMealView(meal: meal) { pendingDelete = meal } } label: {
-                                    HStack(alignment: .top, spacing: 14) {
-                                        if !typeSize.isAccessibilitySize {
-                                            FoodBadge(name: meal.items.first?.name ?? "", size: 52)
-                                        }
-                                        VStack(alignment: .leading, spacing: 6) {
-                                            Text(meal.title).font(.headline)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                            Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.accent)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                            if meal.isIncomplete {
-                                                Text("Incomplete estimate").font(.caption).foregroundStyle(TinyLunchStyle.ink)
-                                                    .fixedSize(horizontal: false, vertical: true)
-                                            }
-                                            Text(meal.savedAt, format: .dateTime.day().month().hour().minute())
-                                                .font(.caption).foregroundStyle(TinyLunchStyle.ink)
-                                                .fixedSize(horizontal: false, vertical: true)
-                                        }
-                                        .frame(maxWidth: .infinity, alignment: .leading)
-                                        .padding(.vertical, 5)
-                                    }
-                                }
-                                .accessibilityElement(children: .combine)
-                                .accessibilityLabel(meal.historyAccessibilityLabel)
-                                .accessibilityHint("Shows this saved meal. Use the Delete meal action to remove it.")
-                                .accessibilityIdentifier("historyMeal-\(meal.title)")
-                                .accessibilityAction(named: "Delete meal") { pendingDelete = meal }
-                                .swipeActions { Button("Delete", role: .destructive) { pendingDelete = meal }.disabled(model.saving) }
-                                .contextMenu { Button("Delete meal", systemImage: "trash", role: .destructive) { pendingDelete = meal }.disabled(model.saving) }
-                                .listRowBackground(TinyLunchStyle.card)
+                            TodayCard(day: days.first { $0.id == MealDay.day(of: Date(), calendar: .current) })
+                        }.listRowBackground(Color.clear).listRowInsets(EdgeInsets(top: 12, leading: 0, bottom: 10, trailing: 0))
+                        ForEach(days) { day in
+                            Section {
+                                ForEach(day.meals) { meal in mealRow(meal) }
+                            } header: {
+                                DayHeader(day: day)
                             }
                         }
                         Section {
@@ -88,6 +58,39 @@ struct HistoryView: View {
                 Task { @MainActor in emptyHistoryFocused = true }
             }
         }
+    }
+
+    private func mealRow(_ meal: Meal) -> some View {
+        NavigationLink { SavedMealView(meal: meal) { pendingDelete = meal } } label: {
+            HStack(alignment: .top, spacing: 14) {
+                if !typeSize.isAccessibilitySize {
+                    FoodBadge(name: meal.items.first?.name ?? "", size: 52)
+                }
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(meal.title).font(.headline)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(meal.calorieLabel).monospacedDigit().font(.subheadline.weight(.medium)).foregroundStyle(TinyLunchStyle.accent)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if meal.isIncomplete {
+                        Text("Incomplete estimate").font(.caption).foregroundStyle(TinyLunchStyle.ink)
+                            .fixedSize(horizontal: false, vertical: true)
+                    }
+                    Text(meal.savedAt, format: meal.savedTimeFormat)
+                        .font(.caption).foregroundStyle(TinyLunchStyle.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.vertical, 5)
+            }
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel(meal.historyAccessibilityLabel)
+        .accessibilityHint("Shows this saved meal. Use the Delete meal action to remove it.")
+        .accessibilityIdentifier("historyMeal-\(meal.title)")
+        .accessibilityAction(named: "Delete meal") { pendingDelete = meal }
+        .swipeActions { Button("Delete", role: .destructive) { pendingDelete = meal }.disabled(model.saving) }
+        .contextMenu { Button("Delete meal", systemImage: "trash", role: .destructive) { pendingDelete = meal }.disabled(model.saving) }
+        .listRowBackground(TinyLunchStyle.card)
     }
 
     private func emptyHistory(scale: CGFloat, top: CGFloat, bottom: CGFloat) -> some View {
@@ -221,5 +224,102 @@ struct SavedMealView: View {
         }
         .background(TinyLunchStyle.paper)
         .navigationTitle("Saved meal").navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+/// Today's known total, meal count and completeness, read as one VoiceOver element.
+struct TodayCard: View {
+    let day: MealDay?
+    @ScaledMetric(relativeTo: .largeTitle) private var amountSize = 48
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text("Today")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(TinyLunchStyle.ink)
+                .padding(.bottom, 4)
+            if let day {
+                if day.isLowerBound {
+                    Text("At least")
+                        .font(.headline)
+                        .foregroundStyle(TinyLunchStyle.accent)
+                }
+                Text(day.totalLabel)
+                    .font(.system(size: amountSize, weight: .semibold, design: .rounded))
+                    .foregroundStyle(TinyLunchStyle.accent)
+                    .monospacedDigit()
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("^[\(day.meals.count) meal](inflect: true) saved")
+                    .font(.subheadline)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                if day.isIncomplete {
+                    IconLabel(title: "Incomplete estimate", systemImage: "circle.lefthalf.filled")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(TinyLunchStyle.ink)
+                }
+            } else {
+                Text("Nothing saved today")
+                    .font(.system(.title2, design: .rounded, weight: .bold))
+                    .fixedSize(horizontal: false, vertical: true)
+                Text("Meals you save today add up here.")
+                    .font(.subheadline)
+                    .foregroundStyle(TinyLunchStyle.ink)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(20)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background {
+            RoundedRectangle(cornerRadius: 28)
+                .fill(TinyLunchStyle.card)
+                .overlay {
+                    RoundedRectangle(cornerRadius: 28).fill(LinearGradient(
+                        colors: [TinyLunchStyle.accent.opacity(0.16), TinyLunchStyle.accent.opacity(0.04)],
+                        startPoint: .topLeading, endPoint: .bottomTrailing))
+                }
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityIdentifier("todayCard")
+    }
+
+    private var accessibilityText: String {
+        guard let day else { return String(localized: "Today, nothing saved yet") }
+        var parts = [String(localized: "Today"), day.spokenEnergy,
+                     String(localized: "^[\(day.meals.count) meal](inflect: true) saved")]
+        if day.isIncomplete { parts.append(String(localized: "Incomplete estimate")) }
+        return parts.joined(separator: ", ")
+    }
+}
+
+/// Section header with the day and its known total.
+struct DayHeader: View {
+    let day: MealDay
+
+    var body: some View {
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .firstTextBaseline) { title; Spacer(); total }
+            VStack(alignment: .leading, spacing: 2) { title; total }
+        }
+        .textCase(nil)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("\(day.title()), \(day.spokenEnergy)")
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("dayHeader")
+    }
+
+    private var title: some View {
+        Text(day.title())
+            .font(.headline)
+            .foregroundStyle(.primary)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var total: some View {
+        Text(day.energyLabel)
+            .font(.subheadline.weight(.semibold))
+            .monospacedDigit()
+            .foregroundStyle(TinyLunchStyle.accent)
+            .fixedSize(horizontal: false, vertical: true)
     }
 }

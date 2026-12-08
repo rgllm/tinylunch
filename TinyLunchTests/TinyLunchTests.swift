@@ -113,6 +113,7 @@ final class TinyLunchTests: XCTestCase {
         XCTAssertEqual(loaded.count, 1)
         let meal = try XCTUnwrap(loaded.first)
         XCTAssertEqual(meal.id, mealID)
+        XCTAssertNil(meal.savedTimeZone)
         XCTAssertEqual(meal.savedAt, Date(timeIntervalSinceReferenceDate: 780_000_000))
         XCTAssertEqual(meal.estimatorVersion, "apple-on-device-prompt-v1")
         XCTAssertEqual(meal.calories, 195)

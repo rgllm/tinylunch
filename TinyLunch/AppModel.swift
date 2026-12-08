@@ -204,6 +204,7 @@ final class AppModel {
         saving = true
         defer { saving = false }
         meal.savedAt = Date()
+        meal.savedTimeZone = TimeZone.current.identifier
         do {
             meals = try await store.save(meal)
             draft = nil

@@ -8,27 +8,29 @@
 
 /* Begin PBXBuildFile section */
 		0D94D56A81CDB6BCBFD05186 /* Localizable.xcstrings in Resources */ = {isa = PBXBuildFile; fileRef = 0B06FCD67527770037D776F8 /* Localizable.xcstrings */; };
-		B8D4F302E129786DA04F5643 /* AnalysisAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7C3E2F1D018675C93E45F32 /* AnalysisAvailabilityTests.swift */; };
-		F5B2D1E0C907564B82D34E21 /* AnalysisAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4A1C0D9B8F7465A91C23D10 /* AnalysisAvailability.swift */; };
 		2B79A803082FDFBABD9723EF /* HistoryView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5EBEAD6E04AA36278BFAB289 /* HistoryView.swift */; };
 		31B4C722B761A6DCEA59BD7D /* MealViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = BB9A18A489D99436E2441631 /* MealViews.swift */; };
 		343E04F6EBAF9A4542AA5BB3 /* AppModel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 362409DD09B5B3CD093931E7 /* AppModel.swift */; };
 		428C3623DB7ABD45B69EB808 /* Design.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99108ACA6791B99AB75F75D2 /* Design.swift */; };
+		44AE1198101C011B9B51C4E6 /* NutritionCatalog in Resources */ = {isa = PBXBuildFile; fileRef = 3718352D211DCB7A21A65899 /* NutritionCatalog */; };
 		6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */; };
+		81B99EFF188BCC3A16C27735 /* NutritionCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */; };
 		8C37A116AA1E311B371635D6 /* TinyLunchUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */; };
 		90C014E7BACD5D588D758EE6 /* TinyLunchTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 650350A2620F6983B1CBE47E /* TinyLunchTests.swift */; };
+		940E9571D8F5E0E1DBBC56DB /* AnalysisAvailability.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36394F44A07D5704A59B1111 /* AnalysisAvailability.swift */; };
+		9756AEAD70089470917DAFE0 /* MealEstimateMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A1388C1C4C749C47C5AA183 /* MealEstimateMapping.swift */; };
+		9A14F046C9FEB5075E33BB3C /* AnalysisAvailabilityTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CB3C6323467812D38BB1972F /* AnalysisAvailabilityTests.swift */; };
+		9B88CB2B68034DFBFC8D22C9 /* MealDay.swift in Sources */ = {isa = PBXBuildFile; fileRef = 252A220403849F27C83D0D6E /* MealDay.swift */; };
 		A21D86756F425C301B125599 /* CameraView.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE78469864BF30B2B0F388E1 /* CameraView.swift */; };
 		AC8A74BF6B54467B87FCA857 /* Meal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76F8CD3B0C9EFF9278C36A05 /* Meal.swift */; };
+		B50119E26F2FB9AF1CA9C65A /* NutritionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = FCA13D41E43FBDFE5B9BDDA4 /* NutritionCatalog.swift */; };
 		B7A96A7859E57FE0CE187FC7 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */; };
 		BE308A4E9C2E7F44D02B3BF2 /* RootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9E59D0D1083096D1E5C01C65 /* RootView.swift */; };
 		BF4BBBD44035648FC0636DCA /* ScreenshotTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6CCB47565D9881595F2FD272 /* ScreenshotTests.swift */; };
 		D156DF1ACED889B1AB5EDE46 /* Estimator.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0727B9B884BB2C5F8293A67D /* Estimator.swift */; };
+		EEBDFC807F694BAD84269FEB /* MealDayTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9CD7118649301ACD596EECDD /* MealDayTests.swift */; };
 		F67C9B74FCECDB0503E5951D /* TinyLunchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */; };
-		568CCB1A65518D0475DAB6AF /* MealEstimateMapping.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */; };
-		D8AB850C2FB299CA679C308E /* NutritionCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */; };
-		C02F5F1538E36F2B88D5A1E7 /* NutritionCatalog in Resources */ = {isa = PBXBuildFile; fileRef = E5C14F816456E2E30E7B70A2 /* NutritionCatalog */; };
-		2A0EC3AF1C065B282E7C3A9C /* NutritionCatalogTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 876F018B4428FDDFDAB1DA4D /* NutritionCatalogTests.swift */; };
-		24BDB1A50FD27E8B754028CD /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = CD08B17AEA7E3CA0A9F86D6A /* AppModelTests.swift */; };
+		F81FF2FC42B7A8257CB064EA /* AppModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -50,13 +52,16 @@
 
 /* Begin PBXFileReference section */
 		0727B9B884BB2C5F8293A67D /* Estimator.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Estimator.swift; sourceTree = "<group>"; };
-		A7C3E2F1D018675C93E45F32 /* AnalysisAvailabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisAvailabilityTests.swift; sourceTree = "<group>"; };
-		E4A1C0D9B8F7465A91C23D10 /* AnalysisAvailability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisAvailability.swift; sourceTree = "<group>"; };
 		0B06FCD67527770037D776F8 /* Localizable.xcstrings */ = {isa = PBXFileReference; lastKnownFileType = text.json.xcstrings; path = Localizable.xcstrings; sourceTree = "<group>"; };
+		13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCatalogTests.swift; sourceTree = "<group>"; };
 		190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		21280533A6D0AE90A7D88856 /* TinyLunchTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TinyLunchTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		252A220403849F27C83D0D6E /* MealDay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealDay.swift; sourceTree = "<group>"; };
 		29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyLunchApp.swift; sourceTree = "<group>"; };
 		362409DD09B5B3CD093931E7 /* AppModel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModel.swift; sourceTree = "<group>"; };
+		36394F44A07D5704A59B1111 /* AnalysisAvailability.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisAvailability.swift; sourceTree = "<group>"; };
+		3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
+		3718352D211DCB7A21A65899 /* NutritionCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; name = NutritionCatalog; path = TinyLunch/Resources/NutritionCatalog; sourceTree = SOURCE_ROOT; };
 		42D239C2FACA4D02A9F0C21C /* TinyLunch.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = TinyLunch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TinyLunchUITests.swift; sourceTree = "<group>"; };
 		56E24760B588EEC1B33C12DD /* TinyLunchUITests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = TinyLunchUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -65,24 +70,24 @@
 		6CCB47565D9881595F2FD272 /* ScreenshotTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScreenshotTests.swift; sourceTree = "<group>"; };
 		7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		76F8CD3B0C9EFF9278C36A05 /* Meal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Meal.swift; sourceTree = "<group>"; };
+		8A1388C1C4C749C47C5AA183 /* MealEstimateMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealEstimateMapping.swift; sourceTree = "<group>"; };
 		99108ACA6791B99AB75F75D2 /* Design.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Design.swift; sourceTree = "<group>"; };
+		9CD7118649301ACD596EECDD /* MealDayTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealDayTests.swift; sourceTree = "<group>"; };
 		9E59D0D1083096D1E5C01C65 /* RootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RootView.swift; sourceTree = "<group>"; };
 		BB9A18A489D99436E2441631 /* MealViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MealViews.swift; sourceTree = "<group>"; };
+		CB3C6323467812D38BB1972F /* AnalysisAvailabilityTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnalysisAvailabilityTests.swift; sourceTree = "<group>"; };
 		EE78469864BF30B2B0F388E1 /* CameraView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CameraView.swift; sourceTree = "<group>"; };
-		9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "MealEstimateMapping.swift"; sourceTree = "<group>"; };
-		A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "NutritionCatalog.swift"; sourceTree = "<group>"; };
-		E5C14F816456E2E30E7B70A2 /* NutritionCatalog */ = {isa = PBXFileReference; lastKnownFileType = folder; path = "Resources/NutritionCatalog"; sourceTree = "<group>"; };
-		876F018B4428FDDFDAB1DA4D /* NutritionCatalogTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCatalogTests.swift; sourceTree = "<group>"; };
-		CD08B17AEA7E3CA0A9F86D6A /* AppModelTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppModelTests.swift; sourceTree = "<group>"; };
+		FCA13D41E43FBDFE5B9BDDA4 /* NutritionCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NutritionCatalog.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXGroup section */
 		12E1A4F3494EBC4979A72939 /* TinyLunchTests */ = {
 			isa = PBXGroup;
 			children = (
-				CD08B17AEA7E3CA0A9F86D6A /* AppModelTests.swift */,
-				876F018B4428FDDFDAB1DA4D /* NutritionCatalogTests.swift */,
-				A7C3E2F1D018675C93E45F32 /* AnalysisAvailabilityTests.swift */,
+				CB3C6323467812D38BB1972F /* AnalysisAvailabilityTests.swift */,
+				3708B6861FC6AF7D6CB8D259 /* AppModelTests.swift */,
+				9CD7118649301ACD596EECDD /* MealDayTests.swift */,
+				13D8D8579E97CD471D3C34D0 /* NutritionCatalogTests.swift */,
 				650350A2620F6983B1CBE47E /* TinyLunchTests.swift */,
 			);
 			path = TinyLunchTests;
@@ -91,6 +96,7 @@
 		137C52DB28403AE4CAAAF853 = {
 			isa = PBXGroup;
 			children = (
+				3718352D211DCB7A21A65899 /* NutritionCatalog */,
 				B3EDFC037618EEE4BCD7D2AC /* TinyLunch */,
 				12E1A4F3494EBC4979A72939 /* TinyLunchTests */,
 				C28A981932AABF16606A03FE /* TinyLunchUITests */,
@@ -111,10 +117,7 @@
 		B3EDFC037618EEE4BCD7D2AC /* TinyLunch */ = {
 			isa = PBXGroup;
 			children = (
-				9428B4135963BFFD695B3790 /* MealEstimateMapping.swift */,
-				A22EBB25C1568D093539DA2E /* NutritionCatalog.swift */,
-				E5C14F816456E2E30E7B70A2 /* NutritionCatalog */,
-				E4A1C0D9B8F7465A91C23D10 /* AnalysisAvailability.swift */,
+				36394F44A07D5704A59B1111 /* AnalysisAvailability.swift */,
 				362409DD09B5B3CD093931E7 /* AppModel.swift */,
 				190A89FE6EB7B9E0090D53C8 /* Assets.xcassets */,
 				EE78469864BF30B2B0F388E1 /* CameraView.swift */,
@@ -123,7 +126,10 @@
 				5EBEAD6E04AA36278BFAB289 /* HistoryView.swift */,
 				0B06FCD67527770037D776F8 /* Localizable.xcstrings */,
 				76F8CD3B0C9EFF9278C36A05 /* Meal.swift */,
+				252A220403849F27C83D0D6E /* MealDay.swift */,
+				8A1388C1C4C749C47C5AA183 /* MealEstimateMapping.swift */,
 				BB9A18A489D99436E2441631 /* MealViews.swift */,
+				FCA13D41E43FBDFE5B9BDDA4 /* NutritionCatalog.swift */,
 				7445260193BA15EA6F9D1881 /* PrivacyInfo.xcprivacy */,
 				9E59D0D1083096D1E5C01C65 /* RootView.swift */,
 				29C5A08800B165E3194CBE27 /* TinyLunchApp.swift */,
@@ -138,6 +144,13 @@
 				55FEA06112DE3A794669ADAF /* TinyLunchUITests.swift */,
 			);
 			path = TinyLunchUITests;
+			sourceTree = "<group>";
+		};
+		"TEMP_81F5F724-B260-43E9-A449-4DD313D78E98" /* Resources */ = {
+			isa = PBXGroup;
+			children = (
+			);
+			path = Resources;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -247,9 +260,9 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				C02F5F1538E36F2B88D5A1E7 /* NutritionCatalog in Resources */,
 				6518A1F9CB7B2CC1C0D3C9C0 /* Assets.xcassets in Resources */,
 				0D94D56A81CDB6BCBFD05186 /* Localizable.xcstrings in Resources */,
+				44AE1198101C011B9B51C4E6 /* NutritionCatalog in Resources */,
 				B7A96A7859E57FE0CE187FC7 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -270,16 +283,17 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				D8AB850C2FB299CA679C308E /* NutritionCatalog.swift in Sources */,
-				568CCB1A65518D0475DAB6AF /* MealEstimateMapping.swift in Sources */,
-				F5B2D1E0C907564B82D34E21 /* AnalysisAvailability.swift in Sources */,
+				940E9571D8F5E0E1DBBC56DB /* AnalysisAvailability.swift in Sources */,
 				343E04F6EBAF9A4542AA5BB3 /* AppModel.swift in Sources */,
 				A21D86756F425C301B125599 /* CameraView.swift in Sources */,
 				428C3623DB7ABD45B69EB808 /* Design.swift in Sources */,
 				D156DF1ACED889B1AB5EDE46 /* Estimator.swift in Sources */,
 				2B79A803082FDFBABD9723EF /* HistoryView.swift in Sources */,
 				AC8A74BF6B54467B87FCA857 /* Meal.swift in Sources */,
+				9B88CB2B68034DFBFC8D22C9 /* MealDay.swift in Sources */,
+				9756AEAD70089470917DAFE0 /* MealEstimateMapping.swift in Sources */,
 				31B4C722B761A6DCEA59BD7D /* MealViews.swift in Sources */,
+				B50119E26F2FB9AF1CA9C65A /* NutritionCatalog.swift in Sources */,
 				BE308A4E9C2E7F44D02B3BF2 /* RootView.swift in Sources */,
 				F67C9B74FCECDB0503E5951D /* TinyLunchApp.swift in Sources */,
 			);
@@ -289,9 +303,10 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				24BDB1A50FD27E8B754028CD /* AppModelTests.swift in Sources */,
-				2A0EC3AF1C065B282E7C3A9C /* NutritionCatalogTests.swift in Sources */,
-				B8D4F302E129786DA04F5643 /* AnalysisAvailabilityTests.swift in Sources */,
+				9A14F046C9FEB5075E33BB3C /* AnalysisAvailabilityTests.swift in Sources */,
+				F81FF2FC42B7A8257CB064EA /* AppModelTests.swift in Sources */,
+				EEBDFC807F694BAD84269FEB /* MealDayTests.swift in Sources */,
+				81B99EFF188BCC3A16C27735 /* NutritionCatalogTests.swift in Sources */,
 				90C014E7BACD5D588D758EE6 /* TinyLunchTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

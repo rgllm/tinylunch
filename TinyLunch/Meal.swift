@@ -78,6 +78,8 @@ extension FoodItem: Codable {
 struct Meal: Codable, Identifiable, Equatable, Sendable {
     var id = UUID()
     var savedAt = Date()
+    /// Time zone identifier at save time, so the meal stays on its local day after travel. Nil in older archives.
+    var savedTimeZone: String?
     var items: [FoodItem]
     var estimatorVersion = "apple-on-device-prompt-v1"
     var isIncomplete: Bool { items.isEmpty || items.contains { $0.calories == nil } }
@@ -176,7 +178,9 @@ extension Meal {
     var historyAccessibilityLabel: String {
         var parts = [title, spokenEnergy]
         if isIncomplete { parts.append("Incomplete estimate") }
-        parts.append(savedAt.formatted(.dateTime.day().month().hour().minute()))
+        var style = Date.FormatStyle.dateTime.day().month().hour().minute()
+        if let savedZone { style.timeZone = savedZone }
+        parts.append(savedAt.formatted(style))
         return parts.joined(separator: ", ")
     }
 }

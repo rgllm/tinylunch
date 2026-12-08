@@ -20,7 +20,7 @@ Address the project owner as Rogério. Treat him as an experienced collaborator.
 - Accept the newer minimum iOS version required for Apple's on-device image model, verified against the actual SDK and device.
 - English-only interface for the initial release.
 - Save meal data locally only when the user taps Save. Do not save photos.
-- History is a list of saved meals, without daily calorie totals. Saved meals can be viewed and deleted, but not edited.
+- History groups saved meals by the local day they were saved, with a known-items total per day ("At least" when any meal that day is incomplete). Saved meals can be viewed and deleted, but not edited.
 - Allow saving partial estimates and preserve an "Incomplete estimate" label in history.
 - Keep history accessible when the model is unavailable, with new analysis disabled and an explanation and retry action.
 
@@ -124,8 +124,8 @@ This is deferred work. Do not block the initial model-based implementation on da
 
 ## Saved meal history
 
-- Provide a list of saved meals and a read-only detail with the item breakdown. Do not add daily totals, targets, or tracking dashboards.
-- Persist a stable meal ID, save timestamp, foods, portions, preparation assumptions, energy estimate basis, item calories, subtotal or total, and completeness. Record schema and estimator/prompt versions for reproducibility.
+- Provide saved meals grouped by local day with a daily total, and a read-only detail with the item breakdown. Do not add targets or tracking dashboards.
+- Persist a stable meal ID, save timestamp and time zone, foods, portions, preparation assumptions, energy estimate basis, item calories, subtotal or total, and completeness. Record schema and estimator/prompt versions for reproducibility.
 - Save model-derived values as a snapshot. Opening history must not invoke the model or change past estimates.
 - Save only when the user taps Save. Do not autosave analyses, corrections, retakes, or abandoned drafts. Disable duplicate submission while saving and acknowledge success only after persistence succeeds.
 - Allow food and portion changes in the unsaved draft. Saved records cannot be edited; they can only be viewed or deleted.
