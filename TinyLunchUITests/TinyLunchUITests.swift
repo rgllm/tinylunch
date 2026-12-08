@@ -103,6 +103,53 @@ final class TinyLunchUITests: XCTestCase {
         XCTAssertTrue(historyRow(app, title: "Rice, Unidentified sauce").waitForExistence(timeout: 5))
     }
 
+    @MainActor func testHistoryShowsTodayTotalAndDayHeaders() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal"]
+        app.launch()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForExistence(timeout: 10))
+        app.buttons["saveMeal"].tap()
+        openTab("History", in: app)
+        let today = app.descendants(matching: .any)["todayCard"]
+        XCTAssertTrue(today.waitForExistence(timeout: 5))
+        // The example meal has an unknown sauce, so the day total is a lower bound.
+        XCTAssertTrue(today.label.hasPrefix("Today, At least 195 kilocalories"), today.label)
+        XCTAssertTrue(today.label.contains("1 meal saved"), today.label)
+        XCTAssertTrue(today.label.contains("Incomplete estimate"), today.label)
+        let header = app.descendants(matching: .any)["dayHeader"].firstMatch
+        XCTAssertTrue(header.waitForExistence(timeout: 5))
+        XCTAssertEqual(header.label, "Today, At least 195 kilocalories")
+    }
+
+    @MainActor func testLogAgainAndEditStartFromTheSavedMeal() {
+        let app = XCUIApplication()
+        app.launchArguments = ["--ui-testing", "--reset-history", "--example-meal", "--analysis-unavailable"]
+        app.launch()
+        XCTAssertTrue(app.buttons["saveMeal"].waitForExistence(timeout: 10))
+        app.buttons["saveMeal"].tap()
+        openTab("History", in: app)
+        let saved = historyRow(app, title: "Rice, Unidentified sauce")
+        tapVisible(saved, in: app)
+
+        // Apple Intelligence is off: both paths still work because neither calls the model.
+        tapVisible(app.buttons["logMealAgain"], in: app)
+        XCTAssertTrue(app.buttons["saveMeal"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["saveMeal"].label, "Save meal")
+        app.buttons["saveMeal"].tap()
+        openTab("History", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["todayCard"].waitForExistence(timeout: 5))
+        XCTAssertTrue(app.descendants(matching: .any)["todayCard"].label.contains("2 meals saved"))
+
+        tapVisible(historyRow(app, title: "Rice, Unidentified sauce").firstMatch, in: app)
+        tapVisible(app.buttons["editSavedMeal"], in: app)
+        XCTAssertTrue(app.staticTexts["Edit saved meal"].waitForExistence(timeout: 5))
+        XCTAssertEqual(app.buttons["saveMeal"].label, "Save changes")
+        app.buttons["saveMeal"].tap()
+        XCTAssertTrue(app.staticTexts["Changes saved"].waitForExistence(timeout: 5))
+        openTab("History", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["todayCard"].label.contains("2 meals saved"))
+    }
+
     @MainActor func testNormalBuildDoesNotShowFixtureMeal() {
         let app = XCUIApplication()
         app.launchArguments = ["--ui-testing", "--reset-history"]
@@ -423,8 +470,11 @@ final class TinyLunchUITests: XCTestCase {
         assertMinimumHitTarget(save)
         save.tap()
         openTab("History", in: app)
+        XCTAssertTrue(app.descendants(matching: .any)["todayCard"].waitForExistence(timeout: 5))
+        try audit(app)
+        // At this size the Today card fills the screen, so the row is created only once scrolled to.
         let saved = historyRow(app, title: "Rice, Unidentified sauce")
-        XCTAssertTrue(saved.waitForExistence(timeout: 5))
+        scrollUntilExists(saved, in: app)
         try audit(app)
         tapVisible(saved, in: app)
         let delete = app.buttons["deleteSavedMeal"]
@@ -465,7 +515,7 @@ final class TinyLunchUITests: XCTestCase {
         save.tap()
         openTab("History", in: app)
         let title = historyRow(app, title: "Rice, Unidentified sauce")
-        XCTAssertTrue(title.waitForExistence(timeout: 5))
+        scrollUntilExists(title, in: app)
         tapVisible(title, in: app)
         XCTAssertTrue(visibleDisclaimer(in: app).exists)
         let delete = app.buttons["deleteSavedMeal"]
@@ -550,8 +600,9 @@ final class TinyLunchUITests: XCTestCase {
     @MainActor private func assertMinimumHitTarget(_ element: XCUIElement, file: StaticString = #filePath, line: UInt = #line) {
         XCTAssertTrue(element.exists, file: file, line: line)
         let frame = element.frame
-        XCTAssertGreaterThanOrEqual(frame.width, 44, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
-        XCTAssertGreaterThanOrEqual(frame.height, 44, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
+        // Frames come back as 43.99999999999994 for a 44 pt target; allow for that rounding.
+        XCTAssertGreaterThanOrEqual(frame.width, 43.99, "Hit target width \(frame.width) for \(element.identifier) \(element.label)", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(frame.height, 43.99, "Hit target height \(frame.height) for \(element.identifier) \(element.label)", file: file, line: line)
     }
 
     @MainActor private func assertVisibleDisclaimer(in app: XCUIApplication) {

@@ -358,7 +358,8 @@ struct FoodEditor: View {
                 }
             }
         }
-        .padding(.horizontal, 24)
+        // The form row already insets its content; extra side padding squeezes large text.
+        .padding(.horizontal, typeSize.isAccessibilitySize ? 0 : 24)
         .padding(.vertical, 16)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(TinyLunchStyle.card)
