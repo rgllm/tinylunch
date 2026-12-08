@@ -30,8 +30,9 @@ Calorie figures are estimates, not laboratory measurements or medical advice. Ti
 
 - **Camera** is requested only when you tap Take photo, so TinyLunch can photograph a meal.
 - **Photo library** access uses the system picker for the image you choose. TinyLunch does not ask for your full library.
+- **Apple Health** is requested only if you turn on Save meals to Apple Health in About privacy. TinyLunch then writes each complete saved meal's estimated dietary energy to Health, and updates or removes it when you edit or delete the meal. It never reads Health data. Incomplete meals are not written.
 
-TinyLunch does not request microphone, location, tracking, or HealthKit access.
+TinyLunch does not request microphone, location, or tracking access.
 
 ## Contact
 

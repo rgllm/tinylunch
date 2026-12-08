@@ -34,7 +34,7 @@ These are reversible implementation choices, not additional requirements approve
 - Write code and developer documentation in English. Use English for all initial UI copy and permission explanations. Keep strings in String Catalogs.
 - Display food energy in kcal and portions in grams. Format numbers using the user's locale.
 - Keep the unsaved draft in memory. Use protected local persistence for explicitly saved meal data. Macronutrient breakdown is outside the initial scope.
-- No accounts, analytics SDKs, advertising, subscriptions, HealthKit, calorie goals, diet plans, social sharing, barcode workflows, or cloud sync unless requested.
+- No accounts, analytics SDKs, advertising, subscriptions, calorie goals, diet plans, social sharing, barcode workflows, or cloud sync unless requested.
 
 ## Mandatory capability check
 
@@ -81,6 +81,7 @@ Keep errors recoverable without making the user reselect their photo. Replacing 
 - Request camera permission only when Take photo is selected. Supply an accurate camera usage description.
 - Handle denied or restricted camera access, unavailable hardware, capture interruptions, picker cancellation, failed imports, and unreadable files.
 - Do not request microphone or location permission.
+- Apple Health is opt-in from About privacy and write-only: complete saved meals write one dietary energy sample keyed by meal ID (sync identifier), replaced on edit and removed on delete. Incomplete meals are never written. Health failures never undo a TinyLunch save.
 - An iCloud-only photo may need a system download before import. Explain this distinction and offer another photo or the camera when offline. Never claim every library image is available offline.
 - Handle HEIC and JPEG, portrait and landscape orientation, and mirrored images correctly. Import a still image rather than analyzing an entire Live Photo.
 - Bound decoding memory and image dimensions based on measured device behavior and model guidance. Preserve enough detail to distinguish foods.

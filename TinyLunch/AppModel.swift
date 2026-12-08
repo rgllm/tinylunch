@@ -35,10 +35,13 @@ final class AppModel {
     private var operation: Task<Void, Never>?
     private var requestID = UUID()
 
-    init(estimator: any FoodEstimating, store: MealStore, catalog: NutritionCatalog = NutritionCatalog()) {
+    let health: HealthSync
+
+    init(estimator: any FoodEstimating, store: MealStore, catalog: NutritionCatalog = NutritionCatalog(), health: HealthSync? = nil) {
         self.estimator = estimator
         self.store = store
         self.catalog = catalog
+        self.health = health ?? HealthSync()
     }
 
     func refresh() async {
@@ -264,6 +267,7 @@ final class AppModel {
             savedWasEdit = original != nil
             savedMeal = meals.first(where: { $0.id == meal.id }) ?? meal
             savedNotice = true
+            await health.mealSaved(meal, replacing: original != nil)
         } catch { self.issue = PresentationIssue(cause: .save, message: String(localized: "The meal could not be saved. Your draft is still here. Please retry."), recovery: .save) }
     }
 
@@ -276,6 +280,7 @@ final class AppModel {
             meals = try await store.delete(meal.id)
             if savedMeal?.id == meal.id { savedMeal = nil; savedNotice = false }
             if mealBeingEdited?.id == meal.id { draft = nil; mealBeingEdited = nil }
+            await health.mealDeleted(meal.id)
         }
         catch { self.issue = PresentationIssue(cause: .delete, message: String(localized: "The meal could not be deleted. It is still in History."), recovery: .delete(meal)) }
     }

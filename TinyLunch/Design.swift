@@ -328,7 +328,11 @@ struct SurpriseSheet: View {
 }
 
 struct PrivacySheet: View {
+    @Bindable var health: HealthSync
+    @State private var healthUpdating = false
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.openURL) private var openURL
+    @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @AccessibilityFocusState private var noticeFocused: Bool
     var body: some View {
@@ -358,6 +362,7 @@ struct PrivacySheet: View {
                         .font(.body)
                         .foregroundStyle(TinyLunchStyle.ink)
                         .fixedSize(horizontal: false, vertical: true)
+                    if health.isAvailable { healthSection }
                     Text("Not a medical device")
                         .font(.headline)
                         .fixedSize(horizontal: false, vertical: true)
@@ -377,7 +382,47 @@ struct PrivacySheet: View {
             }
         }
         .onAppear { Task { @MainActor in noticeFocused = true } }
+        .onChange(of: scenePhase) { _, phase in if phase == .active { health.refreshStatus() } }
         .presentationDragIndicator(.visible)
+    }
+
+    private var healthSection: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            sectionHeader("Apple Health")
+            Toggle(isOn: Binding(get: { health.enabled }, set: { on in
+                healthUpdating = true
+                Task {
+                    await health.setEnabled(on)
+                    healthUpdating = false
+                }
+            })) {
+                Text("Save meals to Apple Health")
+                    .font(.body)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .disabled(healthUpdating)
+            .tint(TinyLunchStyle.button)
+            .accessibilityIdentifier("healthSyncToggle")
+            .accessibilityHint("Writes the estimated energy of each meal you save as Dietary Energy. TinyLunch never reads your Health data.")
+            Text("Each saved meal’s estimated energy is written as Dietary Energy, and edits and deletions update it. TinyLunch only writes to Health and never reads it. Incomplete meals are skipped.")
+                .font(.subheadline)
+                .foregroundStyle(TinyLunchStyle.ink)
+                .fixedSize(horizontal: false, vertical: true)
+            if let message = health.message {
+                Text(message)
+                    .font(.subheadline.weight(.semibold))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("healthSettingMessage")
+                if health.status == .denied {
+                    Button("Open Settings") {
+                        if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    }
+                    .font(.subheadline.weight(.semibold))
+                    .frame(minHeight: 44)
+                    .accessibilityHint("Opens Settings so you can allow TinyLunch to write to Apple Health.")
+                }
+            }
+        }
     }
 
     private var privacyHeading: some View {

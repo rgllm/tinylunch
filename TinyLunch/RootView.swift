@@ -198,7 +198,7 @@ struct CaptureView: View {
             .sheet(isPresented: $privacy, onDismiss: {
                 let source = privacySource
                 Task { @MainActor in privacyReturnFocus = source }
-            }) { PrivacySheet() }
+            }) { PrivacySheet(health: model.health) }
             .sheet(isPresented: $toast, onDismiss: {
                 Task { @MainActor in wordmarkFocused = true }
             }) { SurpriseSheet(kind: .toast) }
@@ -414,6 +414,12 @@ struct CaptureView: View {
                         .accessibilityLabel(saved.spokenEnergy)
                     if saved.isIncomplete { Text("Incomplete estimate").font(.subheadline) }
                     Text("Just the details, never the photo.").font(.subheadline).foregroundStyle(.secondary)
+                    if let message = model.health.message {
+                        IconLabel(title: "\(message)", systemImage: "heart.text.square")
+                            .font(.subheadline)
+                            .foregroundStyle(TinyLunchStyle.ink)
+                            .accessibilityIdentifier("healthMessage")
+                    }
                     NavigationLink {
                         SavedMealView(meal: saved, hasUnsavedMeal: false,
                                       logAgain: { model.logAgain(saved) },
